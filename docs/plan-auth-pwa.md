@@ -58,6 +58,8 @@ Pas de service worker artisanal.
 3. `griddle.fr` peut être ajouté comme **alias supplémentaire** Vercel dès le début (multi-domaines OK) — mais on ne le communique aux joueurs existants qu'une fois leur email attaché. Un joueur converti qui arrive sur griddle.fr se logue avec son email et retrouve tout.
 4. Push PWA en dernier, sur griddle.fr.
 
+**Et si la plateforme change encore de nom plus tard (autre domaine que griddle.fr) ?** L'auth email rend le rename bénin : comptes/historique intacts (relogin une fois sur le nouveau domaine), domaine d'envoi Resend indépendant de l'URL. Le seul couplage dur est la **PWA installée** (liée à son origin → nouveau domaine = tout le monde réinstalle) et, plus tard, le TWA Google Play (Digital Asset Links). Conséquence : les phases 0-1 sont insensibles au nom final ; **le nom doit être définitif au moment du push d'installation PWA (Phase 2)**, pas avant. griddle.fr reste un achat no-regret (emails + redirect éventuel).
+
 ---
 
 ## 3. Phase 0 — Prérequis (~2-3 h + attente DNS)

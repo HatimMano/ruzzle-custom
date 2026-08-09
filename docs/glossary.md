@@ -13,6 +13,9 @@ Connexion automatique sans email/mot de passe. Supabase crée un utilisateur uni
 ## Bundle / Bundler
 Un bundler (chez nous : **Vite**) prend tous tes fichiers source (JS, TS, CSS, images) et les concatène/optimise en un nombre minimal de fichiers servis au navigateur. Évite que le browser fasse 200 requêtes pour charger ton app.
 
+## Capacitor
+Wrapper qui emballe une app web dans une coquille native (WKWebView sur iOS) pour la publier sur les app stores. Le code web reste ~95% identique. C'est la voie App Store envisagée pour Ruzzle si la plateforme grossit (cf. plan-auth-pwa.md) — Google Play a une voie plus légère (TWA).
+
 ## Cold start
 Pour les fonctions serverless (Edge Functions, Vercel Functions...) : la première fois que la fonction est appelée après un moment d'inactivité, l'infra doit "réveiller" un container. Latence ajoutée (100ms-1s selon la techno). Les invocations suivantes utilisent le même container, donc rapides.
 
@@ -61,8 +64,14 @@ Protocole standard pour se connecter via un fournisseur tiers (Google, Apple, Gi
 ## OCP (Open-Closed Principle)
 Un des principes SOLID. Le code doit être ouvert à l'extension (ajouter du nouveau) mais fermé à la modification (sans toucher à l'existant). Exemple chez nous : ajouter un mode de jeu = créer un fichier de mode, l'enregistrer dans le dispatcher. Aucune modification de App.tsx.
 
+## OTP (One-Time Password)
+Code à usage unique (chez nous : 6 chiffres envoyés par email) pour s'authentifier sans mot de passe. Choisi plutôt que le magic link car le code se tape DANS l'app : la session naît toujours dans le bon conteneur de storage, y compris en PWA iOS installée (où un lien s'ouvrirait dans Safari, à côté).
+
 ## PRNG (Pseudo-Random Number Generator)
 Générateur "aléatoire" mais déterministe. À partir d'une seed (graine), produit toujours la même séquence de nombres. Utile pour : tests reproductibles, jeux où tout le monde voit la même grille, debugging. On utilise **mulberry32** : très rapide, bonne qualité statistique, 7 lignes de code.
+
+## PWA (Progressive Web App)
+Site web installable comme une app : icône sur l'écran d'accueil, plein écran, splash, offline partiel via service worker. Pas de store nécessaire. ⚠ Sur iOS, la PWA installée a un storage séparé de Safari — d'où la règle "auth email avant push d'installation" du plan-auth-pwa.md.
 
 ## RPC (Remote Procedure Call) — côté Supabase
 Mécanisme pour appeler une fonction SQL Postgres depuis le client JS. `supabase.rpc('function_name', { arg1: ... })` exécute la function côté DB et renvoie le résultat. On l'utilise pour `top_aggregated_players` (classement cumul) — plus efficace que de tout télécharger côté client pour agréger.
@@ -75,6 +84,9 @@ Modèle où ton code tourne sans qu'un serveur soit perpétuellement allumé. La
 
 ## Service Role
 Clé Supabase qui bypass la RLS — utilisée pour des opérations admin/serveur. À ne **jamais** exposer côté client. Notre Edge Function l'utilise pour insérer dans `daily_results` (puisqu'on a viré la policy RLS d'insert public).
+
+## Service Worker
+Script qui tourne en arrière-plan du navigateur, entre l'app et le réseau. Sert le cache offline des PWA et les push notifications. Arme à double tranchant : mal configuré, il sert une version périmée de l'app pendant des jours (pire que l'incident cache du 05/07).
 
 ## SOLID
 5 principes de design objet (Single responsibility, Open-closed, Liskov, Interface segregation, Dependency inversion). On les applique à l'archi de Ruzzle (notamment Open-closed pour les modes).
@@ -99,6 +111,9 @@ if (mode.kind === 'pyramid') {
 
 ## Trie
 Structure de donnée d'arbre où chaque nœud représente un caractère. Permet de chercher rapidement si un mot existe ou si un préfixe est valide (utile pour élaguer un DFS). Notre génération de grille construit un trie du dico pour vérifier vite "est-ce qu'il existe un mot commençant par AZE...".
+
+## TWA (Trusted Web Activity)
+Format Google Play qui publie littéralement ta PWA sur le store (Chrome plein écran, sans UI navigateur). Prérequis : un fichier Digital Asset Links hébergé sur ton domaine prouvant que tu le possèdes. La voie la moins chère vers le Play Store (~25 $ one-shot).
 
 ## Type Guard (TS)
 Fonction qui retourne un boolean ET informe TypeScript du type narrow. Exemple :

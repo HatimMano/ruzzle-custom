@@ -26,44 +26,15 @@ Features et chantiers techniques à venir. Ordonnés par priorité. À déplacer
 
 ---
 
-### Authentification email (magic link)
+### Comptes email + PWA + domaine griddle.fr — plan validé, à implémenter
 
-**Pourquoi** : aujourd'hui auth anonyme uniquement. Chaque clear cache / changement de device / changement d'URL = perte du `user_id` et donc de tout l'historique. À l'épisode 25/06/2026 (rename rapide vers playgriddle puis rollback), on a frôlé la perte d'identité pour tous les joueurs actifs.
+**→ Cahier des charges complet : [`plan-auth-pwa.md`](plan-auth-pwa.md)** (validé 09/08/2026).
 
-**Tant que cette feature n'est pas en place, on ne peut pas** :
-- Renommer le projet Vercel sans risque (URL change = origin change = localStorage différent = perte d'identité)
-- Pousser vers + de joueurs (chaque inconnue de cache devient un risque)
-- Passer en PWA proprement (l'install ne protège pas contre les autres origins)
-- Promettre une persistance de données aux joueurs
-
-**Approche envisagée** :
-- Flow magic link via `supabase.auth.signInWithOtp({ email })`
-- Lier l'email au `user_id` anon existant via `linkIdentity()` — **à vérifier dispo en free tier** (point critique)
-- Si `linkIdentity()` est en Pro only : alternative = créer le compte email, puis migrer les données via UPDATE SQL (`UPDATE daily_results SET user_id = new WHERE user_id = old`) en exposant la migration via Edge Function authentifiée
-- UI : bouton "Sécuriser mon compte" sur la modale pseudo ; petite ✉️ ou ☑️ sur le bouton pseudo si déjà sécurisé
-
-**Effort estimé** : 3-4h.
-
-**À surveiller** :
-- Personnaliser le template de mail Supabase (sujet, FROM, contenu)
-- URL de redirection après clic du lien = `ruzzle-custom.vercel.app` (ou nouveau si renommé)
-- Migration des 4-5 joueurs anon actuels : leur proposer le flow à leur prochaine ouverture
+Remplace les anciennes entrées « Authentification email (magic link) » et « PWA (install mobile) » de ce backlog. Ce qui a changé vs l'approche envisagée à l'époque : **OTP code 6 chiffres** au lieu du magic link (piège du conteneur storage séparé des PWA iOS), conversion anonyme→permanent via `updateUser({ email })` — pas `linkIdentity()`, réservé aux providers OAuth, la question free tier est levée —, SMTP custom obligatoire (Resend + domaine **griddle.fr**), et séquencement strict : auth → bascule origin griddle.fr → PWA (leçons de l'épisode playgriddle 25/06). Effort réévalué : ~2,5-3 j (pas 5-7h). Le plan couvre aussi la trajectoire plateforme multi-jeux et la voie app stores (TWA / Capacitor).
 
 ---
 
 ## Priorité moyenne
-
-### PWA (install mobile)
-
-**Pourquoi** : engagement +50-200% post-install. Icône sur écran d'accueil, plein écran, splash.
-
-**Pré-requis** : auth email d'abord (sinon install = identité volatile).
-
-**Approche** : `vite-plugin-pwa` qui auto-génère manifest + service worker. Icônes à fournir (192×192, 512×512).
-
-**Effort estimé** : 2-3h.
-
----
 
 ### Partage de résultat (Wordle-style)
 

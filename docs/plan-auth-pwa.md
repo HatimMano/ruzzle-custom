@@ -40,7 +40,7 @@ Joueur existant : continue en anonyme, bandeau insistant « Sécurise ton compte
 
 ### D3 — SMTP custom : **Resend (free) + domaine `griddle.fr`**
 
-Le SMTP intégré Supabase est limité à quelques mails/heure **pour tout le projet** — inutilisable. Resend free = 100/j, 3000/mois, largement assez. Nécessite un domaine vérifié (DNS SPF/DKIM) → **acheter `griddle.fr`** (~7-12 €/an, dispo à vérifier ; fallback : griddle.app, plus cher). Le domaine sert double : envoi d'emails (`code@griddle.fr`) ET URL canonique du jeu à terme. Fallback 0 € si blocage : Brevo single-sender (délivrabilité moyenne).
+Le SMTP intégré Supabase est limité à quelques mails/heure **pour tout le projet** — inutilisable. Resend free = 100/j, 3000/mois, largement assez. Nécessite un domaine vérifié (DNS SPF/DKIM) → **acheter `griddle.fr`** (~7-12 €/an, **dispo confirmée le 09/08/2026** — à acheter avant que ça change). Le domaine sert double : envoi d'emails (`code@griddle.fr`) ET URL canonique du jeu à terme. Fallback 0 € si blocage : Brevo single-sender (délivrabilité moyenne).
 
 ### D4 — PWA via **`vite-plugin-pwa`** (Workbox), `registerType: 'autoUpdate'`
 

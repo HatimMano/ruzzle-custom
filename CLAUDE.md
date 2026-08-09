@@ -148,6 +148,8 @@ Vercel auto-deploy ne marche pas toujours sur ce projet — fallback `vercel --p
 
 **Supabase CLI** : pas installé globalement. Utiliser `npx supabase functions deploy submit_daily` (avec `nvm use 20` pour éviter le bug node symbol du homebrew — `source ~/.nvm/nvm.sh && nvm use 20` requis aussi pour vite/vercel, le shell par défaut est sur Node 18).
 
+⚠️ **`.git/index` corrompu par iCloud (incident 09/08)** : le dépôt vit sous `~/Desktop`, synchronisé iCloud, qui **clobbe l'index binaire de git**. Symptôme : `git status` annonce des dizaines de fichiers stagés en **suppression** alors qu'ils sont intacts sur le disque (les mêmes chemins ressortent en `??`) — un `git commit -a` effacerait la moitié du repo. Signature à vérifier : un fichier `.git/index 2` (copie de conflit iCloud) à côté d'un `.git/index` anormalement petit. **Réparation : `git reset` (mixed — ne touche pas au worktree), jamais `--hard`.** Avant le reset, extraire par hash les blobs stagés absents du disque (`git diff --cached --diff-filter=A --name-only` + `git ls-files -s`), ils seraient sinon orphelins. Détail : ADR 09/08 dans [`docs/decisions.md`](docs/decisions.md).
+
 **MCP Supabase non configuré pour ce projet** (token = projet Merveil). Pour requêter la DB : script node avec l'anon key de `.env.local` (RLS s'applique), ou SQL editor du dashboard (manuel, par Hatim).
 
 ## Pour démarrer une session sur Ruzzle

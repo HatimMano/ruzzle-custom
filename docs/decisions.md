@@ -15,6 +15,71 @@ Format type :
 
 ---
 
+## 2026-08-09 — Avancer un mode dominical sans toucher au cycle
+
+**Trigger** : le 09/08 devait être Speedle (cycle 5 semaines). Envie de jouer Spinddle
+tout de suite — il n'était programmé que le 23/08, deux semaines après son ajout au code.
+
+**Options envisagées** :
+- a) **`SPECIAL_DATES['2026-08-09'] = spinddleMode`** — override ponctuel par date.
+- b) **Permuter Speedle et Spinddle dans `SUNDAY_CYCLE`** — Spinddle passe en 3e position.
+- c) **Décaler `SUNDAY_REF`** d'une semaine.
+
+**Choix** : a).
+
+**Pourquoi** : `SUNDAY_CYCLE` est un tableau indexé par offset de semaines depuis
+`SUNDAY_REF` — **toute modification de son contenu ou de son ordre rejoue l'intégralité
+du calendrier**, passé comme futur. b) aurait décalé les dimanches déjà annoncés
+(16/08, 23/08…), c) aurait décalé les cinq. `SPECIAL_DATES` est justement le mécanisme
+d'exception ponctuelle : consulté **avant** `isSunday()` dans `modeForDate`, il neutralise
+un seul jour et laisse la rotation intacte derrière. Précédent : `'2026-05-17'` (premier
+Triddle, override du BiGriddle dominical).
+
+**Tradeoffs assumés** :
+- **Speedle sauté ce tour-ci** — prochain le 13/09 au lieu du 09/08.
+- **Spinddle joué deux fois en 15 jours** (09/08 override, puis 23/08 par le cycle).
+  Acceptable : le mode était neuf, deux passages rapprochés servent son rodage.
+- Conditions favorables : personne n'avait encore joué le 09/08 au moment du switch,
+  donc pas de leaderboard mixte, pas besoin de `SEED_OVERRIDES` + `HIDE_WORDS_DATES`.
+
+**À surveiller** :
+- Le changement doit être fait **dans les deux `dailyModes.ts`** (client + `_shared`
+  serveur). Le client seul → `mode_mismatch` HTTP 400 au submit, aucun score enregistré.
+- `modeForDate` **serveur** ne connaît pas l'override d'URL `?mode=spinddle` (la liste
+  ligne ~599 s'arrête à speedle). Sans effet le 09/08 puisque la date résout déjà vers
+  Spinddle, mais un `?mode=spinddle` un autre jour serait rejeté au submit. Écart
+  client/serveur préexistant, non corrigé ici.
+
+---
+
+## 2026-08-09 — `.git/index` clobbé par iCloud (incident, pas une décision)
+
+**Trigger** : au moment de committer le switch Spinddle, `git status` annonçait ~58
+fichiers stagés en **suppression** (tout `src/lib/`, `supabase/functions/`, `docs/`,
+`CLAUDE.md`) alors qu'ils étaient intacts sur le disque, et les mêmes chemins
+apparaissaient en `??` untracked. `git commit -a` aurait effacé la moitié du dépôt.
+
+**Diagnostic** : `.git/index` faisait 4 320 o (réécrit le 09/08 à 03:19) et un fichier
+`.git/index 2` de 9 984 o traînait à côté, daté du 31/07 16:28 — juste après le dernier
+commit. Le suffixe « 2 » est la signature d'un **conflit de synchronisation iCloud**
+(le Desktop est synchronisé) : iCloud a dupliqué puis tronqué l'index binaire de git.
+Aucune opération git en cours (pas de rebase/merge), HEAD sain.
+
+**Réparation** : `git reset` (mixed) — reconstruit l'index depuis HEAD **sans toucher au
+worktree**. Après reset, il ne restait que les 3 fichiers réellement modifiés. Rien perdu.
+Trois PNG (`utils/IMG_866{9,70,71}.PNG`) n'existaient que dans l'index corrompu (ni sur
+disque, ni dans HEAD) → extraits par hash de blob avant le reset, mis de côté hors dépôt.
+
+**À surveiller** :
+- **Ça se reproduira** tant que le dépôt vit sous `~/Desktop` synchronisé iCloud. Vrai
+  correctif : sortir les repos git du périmètre iCloud (ou exclure `.git/`).
+- Réflexe : devant un `git status` qui annonce des suppressions massives non demandées,
+  **ne jamais committer** — vérifier `ls .git/` (présence d'un `index 2`), la taille et
+  la mtime de `.git/index`, puis `git reset` (jamais `--hard`, qui lui détruirait le
+  worktree que l'index corrompu prétend supprimé).
+
+---
+
 ## 2026-07-31 — Spinddle : le plateau bascule, les mots ne bougent pas
 
 **Trigger** : envie d'un mode où la grille se réoriente en cours de partie. Première

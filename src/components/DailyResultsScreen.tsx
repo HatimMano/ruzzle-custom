@@ -5,6 +5,7 @@ import { scoreForWord } from "../lib/scoring";
 import { findWordPath } from "../lib/gridGenerator";
 import type { Cell, Grid as GridType } from "../lib/gridGenerator";
 import Grid from "./Grid";
+import { gridWordUniverse } from "../lib/dictionary";
 import { useDailyLeaderboard } from "../hooks/useDailyLeaderboard";
 import {
   isPyramidComplete,
@@ -113,6 +114,8 @@ export default function DailyResultsScreen({
   const completed = isPyramidComplete(mode, pyramidFound);
   const found = pyramidLevelsFound(mode, pyramidFound);
   const totalLevels = mode.pyramidLengths.length;
+
+  const allWords = gridWordUniverse(validWords, foundWords);
 
   const missed = [...validWords]
     .filter((w) => !foundWords.includes(w))
@@ -471,7 +474,7 @@ export default function DailyResultsScreen({
                   )}
                 </div>
               )}
-              {[...validWords].sort((a, b) => b.length - a.length || a.localeCompare(b)).map((w, i) => {
+              {[...allWords].sort((a, b) => b.length - a.length || a.localeCompare(b)).map((w, i) => {
                 const s = scoreForWord(w);
                 const ss = SCORE_STYLE[s] ?? SCORE_STYLE[1];
                 const active = discoveryWord === w;

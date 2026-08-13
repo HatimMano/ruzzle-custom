@@ -2,6 +2,7 @@ import { useState } from "react";
 import { scoreForWord } from "../../lib/scoring";
 import { findWordPath } from "../../lib/gridGenerator";
 import type { Grid as GridType } from "../../lib/gridGenerator";
+import { gridWordUniverse } from "../../lib/dictionary";
 import Grid from "../Grid";
 
 interface Props {
@@ -23,7 +24,7 @@ export default function WordsListTab({ grid, validWords, foundWords }: Props) {
   const [discoveryWord, setDiscoveryWord] = useState<string | null>(null);
   const foundSet = new Set(foundWords);
   const discoveryPath = discoveryWord ? findWordPath(grid, discoveryWord) : null;
-  const sorted = [...validWords].sort((a, b) => b.length - a.length || a.localeCompare(b));
+  const sorted = [...gridWordUniverse(validWords, foundWords)].sort((a, b) => b.length - a.length || a.localeCompare(b));
 
   if (sorted.length === 0) {
     return (

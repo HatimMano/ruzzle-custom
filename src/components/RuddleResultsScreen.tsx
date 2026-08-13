@@ -4,6 +4,7 @@ import { scoreForWord } from "../lib/scoring";
 import type { Grid as GridType } from "../lib/gridGenerator";
 import type { RuddleMode } from "../lib/dailyModes";
 import type { RuddleResult } from "./RuddleGameScreen";
+import { gridWordUniverse } from "../lib/dictionary";
 import LeaderboardTab from "./results/LeaderboardTab";
 import WordsListTab from "./results/WordsListTab";
 
@@ -31,7 +32,8 @@ export default function RuddleResultsScreen({ mode, date, grid, validWords, resu
     (best, w) => best === null || scoreForWord(w) > scoreForWord(best) ? w : best,
     null,
   );
-  const pct = validWords.size > 0 ? Math.round((result.foundWords.length / validWords.size) * 100) : 0;
+  const universe = gridWordUniverse(validWords, result.foundWords);
+  const pct = universe.size > 0 ? Math.round((result.foundWords.length / universe.size) * 100) : 0;
 
   return (
     <div style={{

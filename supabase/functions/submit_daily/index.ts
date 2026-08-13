@@ -171,11 +171,12 @@ Deno.serve(async (req) => {
   // Mots bonus hors dico des modes anniversaire (ex : "donkey", "dreamtim").
   // NB : wordSet/trie sont cachés module-level → l'ajout persiste entre invocations,
   // sans impact réel (le mot doit rester traçable sur la grille du jour pour compter).
+  // Les deux dicos sont testés séparément — strictement le même code que
+  // addBonusWords() côté client, sinon le trie serveur diverge et la grille
+  // régénérée n'est plus celle qu'ont vue les joueurs.
   for (const w of MODE_BONUS_WORDS[mode.id] ?? []) {
-    if (!wordSet.has(w)) {
-      wordSet.add(w)
-      trie.insert(w)
-    }
+    if (!wordSet.has(w)) wordSet.add(w)
+    if (!trie.isValidWord(w)) trie.insert(w)
   }
 
   // ─── Validation pyramide pyramide vs marathon ───────────────────────────────

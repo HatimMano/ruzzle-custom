@@ -15,6 +15,71 @@ Format type :
 
 ---
 
+## 2026-08-13 — Séparer le dico de validation du dico de génération
+
+**Trigger** : `isoloir` refusé alors qu'il est parfaitement français. Diagnostic :
+il EST dans Lexique383 (`NOM`, `freqlivres = 0.14`) mais tombe sous le seuil de
+fréquence de `build-dict.mjs` (0.5 à 7L, 1.0 à 8-10L). Le fix du 21/05 avait fait
+bypasser ce seuil **aux verbes uniquement** → les trous restants sont
+structurellement les **noms et adjectifs**. Simulation d'un build sans filtre
+fréquence : **16 267 mots de Lexique** bloqués par la seule fréquence, dont
+`dinosaure`, `arbitrages`, `recruteurs`, `orientable`, `incomprise`. Pas un cas
+isolé donc, un robinet ouvert (~1 plainte tous les 2 jours).
+
+**Cause racine** : un seul fichier servait deux métiers contradictoires — valider
+la saisie du joueur (doit être **permissif** : un vrai mot refusé est la seule
+erreur qui se voit) et générer/qualifier les grilles + lister les mots ratés (doit
+être **restrictif** : sinon grilles calibrées sur du vocabulaire inconnu et écran
+de résultats illisible). Chaque réglage de seuil arbitrait entre les deux.
+
+**Options envisagées** :
+- a) Continuer à régler les seuils (7L → 0.1, utiliser `freqfilms2` en plus de
+  `freqlivres` — `isoloir` y est à 0.58). 30 min, et on relance le cycle de patchs.
+- b) Généraliser le bypass à toutes les catégories (toute forme dont le lemme est
+  dans Lexique). Un seul dico, mais ça change le dico de **génération** → toutes
+  les grilles futures changent, calibration difficulté à refaire
+  (`maxWordsAtCap`, `minWordsForConfig`, contrainte Speedle 8L+), et les mots
+  ratés se remplissent de `moujingues`/`épaufrasse`.
+- c) **Deux lexiques séparés**.
+
+**Choix** : c). `words_fr.txt` (inchangé) → génération ; `words_fr_valid.txt`
+(nouveau) → validation, `union(dico actuel, an-array-of-french-words)` = **201 330
+mots** (vs 153 709).
+
+**Pourquoi** : le code s'y prêtait déjà — `index.ts` utilisait `trie` *uniquement*
+pour `mode.generate()` et `wordSet` *uniquement* pour valider ; côté client
+`isValidWord()` interroge le wordSet global, jamais les `validWords` de la grille.
+Il a suffi d'alimenter les deux depuis deux fichiers. Conséquence clé : **les
+grilles restent bit-à-bit identiques** et on peut enrichir la validation autant
+qu'on veut sans jamais retoucher au game design. L'union (plutôt qu'un swap) donne
+**zéro régression** : un swap sec aurait retiré 18 839 mots aujourd'hui acceptés.
+Source MIT, dérivée de la word list Letterpress — donc pensée pour un jeu de
+lettres. Vérifié : contient `isoloir`, `dinosaure`, `relogeas`, `notait`, `citait`,
+`incomprise` (tout le backlog historique sauf `soulantes`, absent partout).
+
+**Tradeoffs assumés** :
+- +1,88 Mo brut / ~+457 Ko gzip au chargement (les deux fichiers, fetchés en parallèle).
+- Le dico de validation contient du vocabulaire très rare (`turneps`, `mégisses`).
+  Assumé : il ne sert **qu'**à valider, jamais à afficher ni à générer.
+- Un mot validé peut ne pas appartenir au dico de génération → il manquerait dans
+  la liste des mots de la grille et ferait dépasser les % de 100. D'où
+  `gridWordUniverse()` (union mots de la grille + mots trouvés) sur les écrans de résultats.
+
+**À surveiller** :
+- **`build-dict.mjs` ne doit plus jamais être assoupli en réaction à un mot
+  refusé** — c'est `build-valid-dict.mjs` qui répond à ça. Assouplir la génération
+  change toutes les grilles.
+- Injection des mots bonus anniversaire : client (`addBonusWords`) et serveur
+  (`index.ts`) testent désormais les deux dicos **séparément**. S'ils divergent,
+  le trie serveur diverge → la grille régénérée n'est plus celle des joueurs et
+  tout le monde est rejeté. Les 3 mots actuels (`donkey`, `dreamtim`, `aymadeit`)
+  sont absents des deux dicos, donc comportement inchangé.
+- Ordre de déploiement **obligatoire** : front d'abord (le fichier doit être servi),
+  edge function ensuite — elle fetch `words_fr_valid.txt` sur le site déployé et
+  planterait en `dict_fetch_failed_404` sinon.
+
+---
+
 ## 2026-08-09 — Avancer un mode dominical sans toucher au cycle
 
 **Trigger** : le 09/08 devait être Speedle (cycle 5 semaines). Envie de jouer Spinddle

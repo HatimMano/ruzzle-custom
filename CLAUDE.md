@@ -115,11 +115,21 @@ Chaque mode a **sa** couleur d'accent et **son** emblème — c'est ce qui perme
 - Filtre par mode : `fetchDailyLeaderboard(date, mode.id)` filtre les entries par mode.id. Utile en dev où l'override URL peut créer des résultats de plusieurs modes le même jour ; en prod garantit qu'on compare Speedle avec Speedle et pas avec Pyramiddle.
 - Sources : RPC SQL dans [`supabase_migration_leaderboard.sql`](supabase_migration_leaderboard.sql). Timezone `Europe/Paris` hardcodée dans toutes les bornes date (pas `current_date` UTC).
 
+### Dictionnaire : deux fichiers, deux métiers (depuis le 13/08)
+| Fichier | Rôle | Construit par | Taille |
+|---|---|---|---|
+| `public/words_fr.txt` | **Génération** : trie de `mode.generate()`, mots d'une grille, dénominateur des % | [`scripts/build-dict.mjs`](scripts/build-dict.mjs) (Lexique383 + GLAFF, filtré par fréquence) | 153 709 mots |
+| `public/words_fr_valid.txt` | **Validation** : `wordSet`, la seule référence pour accepter un mot saisi | [`scripts/build-valid-dict.mjs`](scripts/build-valid-dict.mjs) (union du précédent + an-array-of-french-words, MIT) | 201 330 mots |
+
+⚠ **Un mot refusé alors qu'il existe (`isoloir`, 13/08) se corrige dans `build-valid-dict.mjs`, jamais en assouplissant `build-dict.mjs`** : les seuils de fréquence de la génération sont ce qui garde les grilles calibrées sur du vocabulaire connu, et y toucher change *toutes* les grilles (même date = même grille). Le script de validation est idempotent et ne touche pas `words_fr.txt` (garde-fou intégré : il vérifie que la validation contient toute la génération). Client et serveur appliquent la même séparation ([`src/lib/dictionary.ts`](src/lib/dictionary.ts) / [`_shared/dictionary.ts`](supabase/functions/submit_daily/_shared/dictionary.ts)) — l'edge function fetch les **deux** fichiers sur le site déployé (`DICT_URL` / `DICT_VALID_URL`), donc **front d'abord, edge ensuite**, sinon `dict_fetch_failed_404`.
+
+Corollaire : un mot valide peut ne pas être dans le dico de génération → il ne sortirait pas dans la liste des mots de la grille et ferait dépasser les % de 100. C'est le rôle de `gridWordUniverse()` sur les écrans de résultats. Idem pour les mots bonus anniversaire : tester les deux dicos **séparément** (client `addBonusWords` et serveur `index.ts` doivent rester identiques, sinon les tries divergent et toutes les soumissions du jour sont rejetées). Cf. ADR 13/08.
+
 ### Sync Edge Function : règle d'or
 S'applique à **tous les modes** (tout passe par l'edge function depuis le 25/07). Toute modification qui affecte le calcul serveur doit être répercutée dans [`supabase/functions/submit_daily/_shared/`](supabase/functions/submit_daily/_shared/) **avant** ou en même temps que le deploy Vercel, puis `npx supabase functions deploy submit_daily`. Fichiers concernés typiques :
 - `dailyModes.ts` (nouveau mode, date spéciale, `SUNDAY_CYCLE`/`SUNDAY_REF`, `SEED_OVERRIDES`, générateurs `generateSpeedleGrid`/`generateRuddleGrid`, barème Speedle, `MODE_BONUS_WORDS`)
 - `gridGenerator.ts` (logique de génération, distribution des lettres)
-- `dictionary.ts` (mots ajoutés/retirés)
+- `dictionary.ts` (mots ajoutés/retirés, chargement des deux dicos)
 - `scoring.ts` (règles de points)
 
 Sans redéploiement de l'Edge Function, les soumissions des joueurs seront **rejetées silencieusement** (le serveur régénère une grille différente que celle vue par le client).

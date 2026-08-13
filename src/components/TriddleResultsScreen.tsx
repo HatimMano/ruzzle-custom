@@ -8,6 +8,7 @@ import {
 } from "../lib/dailyModes";
 import { findWordPath } from "../lib/gridGenerator";
 import type { Grid as GridType } from "../lib/gridGenerator";
+import { gridWordUniverse } from "../lib/dictionary";
 import Grid from "./Grid";
 import { useDailyLeaderboard } from "../hooks/useDailyLeaderboard";
 import type { TriddleResult } from "./TriddleGameScreen";
@@ -352,8 +353,9 @@ export default function TriddleResultsScreen({
               {/* Liste des mots de la grille active */}
               {(() => {
                 const valid = validWordsPerGrid[activeGridTab] ?? new Set<string>();
-                const found = new Set(foundWordsPerGrid[activeGridTab] ?? []);
-                const sorted = [...valid].sort((a, b) => b.length - a.length || a.localeCompare(b));
+                const foundList = foundWordsPerGrid[activeGridTab] ?? [];
+                const found = new Set(foundList);
+                const sorted = [...gridWordUniverse(valid, foundList)].sort((a, b) => b.length - a.length || a.localeCompare(b));
                 if (sorted.length === 0) {
                   return (
                     <p style={{ padding: "2rem 0", textAlign: "center", fontSize: "0.85rem", color: "#475569" }}>

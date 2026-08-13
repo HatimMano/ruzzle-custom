@@ -25,6 +25,9 @@ Mécanisme de sécurité du navigateur qui empêche un site (`a.com`) d'appeler 
 ## Deno
 Runtime JavaScript/TypeScript alternatif à Node.js, créé par le même auteur que Node. Plus moderne, sécurisé par défaut, supporte TS nativement. Les Edge Functions Supabase tournent en Deno (pas Node). Conséquence : on importe les libs via URL ou `npm:` prefix, pas de `node_modules`.
 
+## Dico de génération / dico de validation
+Deux fichiers distincts depuis le 13/08. Le **dico de génération** (`words_fr.txt`) sert à fabriquer et qualifier les grilles : il est filtré par fréquence pour que les grilles restent calibrées sur du vocabulaire connu. Le **dico de validation** (`words_fr_valid.txt`) sert uniquement à dire si un mot saisi est accepté : il est le plus permissif possible (surensemble du premier). Les séparer évite d'arbitrer entre "grilles calibrées" et "ne jamais refuser un vrai mot" — deux besoins qui tirent le seuil de fréquence dans des sens opposés.
+
 ## Determinism (déterminisme)
 Une fonction est déterministe si les mêmes entrées produisent toujours la même sortie. Notre génération de grille est déterministe sur la date (PRNG seedé depuis le date string). Crucial pour : (1) tous les joueurs voient la même grille un jour donné, (2) le serveur peut régénérer la grille pour valider une soumission.
 

@@ -1,5 +1,13 @@
 /**
- * Génère public/words_fr.txt depuis :
+ * Génère public/words_fr.txt = le dico de GÉNÉRATION (choix des grilles, liste des
+ * mots d'une grille, dénominateur des %). Volontairement filtré par fréquence pour
+ * que les grilles restent calibrées sur du vocabulaire connu.
+ *
+ * ⚠ Ce que le joueur a le DROIT de saisir vit dans words_fr_valid.txt
+ * (scripts/build-valid-dict.mjs, ADR 2026-08-13). Ne pas assouplir les seuils ici
+ * en réaction à un mot refusé : ça change toutes les grilles pour rien.
+ *
+ * Sources :
  *   - Lexique383 (lexique.org) : pour les fréquences par lemme
  *   - GLAFF v1.2.2 (Wiktionnaire, univ Toulouse) : pour la couverture exhaustive
  *     des formes fléchies (passé simple, subjonctif imparfait, accords rares...)
@@ -20,6 +28,7 @@ import https from 'https'
 import http from 'http'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { VALID_CHARS, BLOCKLIST, removeAccents } from './dict-common.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const OUT = path.join(__dirname, '..', 'public', 'words_fr.txt')
@@ -28,7 +37,6 @@ const AUDIT_OUT = path.join(__dirname, 'audit_long_words.txt')
 const URL_LEXIQUE = 'http://www.lexique.org/databases/Lexique383/Lexique383.tsv'
 const URL_GLAFF = 'http://redac.univ-tlse2.fr/lexicons/glaff/GLAFF-1.2.2.tar.bz2'
 
-const VALID_CHARS = /^[a-z]{3,10}$/
 const FREQ_MIN = 0.01
 
 // Seuil de fréquence du lemme par longueur du mot
@@ -37,16 +45,6 @@ function freqThresholdForLength(len) {
   if (len === 7) return 0.5
   return 1.0
 }
-
-// Mots anglais sans équivalent français qui passent les filtres automatiques
-const BLOCKLIST = new Set([
-  // 3-5L
-  'about', 'same',
-  // 6L+
-  'reader', 'butter', 'golden', 'ground', 'please', 'damage', 'escape',
-  'events', 'finish', 'hunter', 'issues', 'living', 'matter', 'rocket',
-  'sample', 'spring', 'switch', 'update', 'system', 'desire',
-])
 
 async function fetchText(url) {
   return new Promise((resolve, reject) => {
@@ -62,10 +60,6 @@ async function fetchText(url) {
       res.on('error', reject)
     }).on('error', reject)
   })
-}
-
-function removeAccents(str) {
-  return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 }
 
 console.log('Téléchargement de Lexique383...')

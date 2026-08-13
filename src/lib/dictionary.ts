@@ -89,6 +89,24 @@ export function getTrie(): Trie | null {
   return trie
 }
 
+// Trie construit depuis le dico de VALIDATION, restreint aux lettres d'une grille.
+// Sert à lister TOUS les mots acceptables sur une grille (le trie de génération, lui,
+// ignore volontairement les mots rares — il ne doit servir qu'à choisir la grille).
+// On ne construit pas un trie complet des 201k mots : mesuré à ~75 Mo de heap, à
+// éviter sur mobile. Filtrer d'abord sur les ≤16 lettres de la grille ramène le
+// travail à ~25k mots, soit ~20 ms et un trie jetable.
+export function trieForLetters(letters: Set<string>): Trie | null {
+  if (!wordSet) return null
+  const restricted = new Trie()
+  outer: for (const w of wordSet) {
+    for (let i = 0; i < w.length; i++) {
+      if (!letters.has(w[i])) continue outer
+    }
+    restricted.insert(w)
+  }
+  return restricted
+}
+
 // Mots à afficher pour une grille : ceux que la génération y a trouvés, plus ceux
 // que le joueur a validés. Depuis la séparation des dicos, un mot trouvé peut être
 // valide sans appartenir au dico de génération — sans cette union il disparaîtrait

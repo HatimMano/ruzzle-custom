@@ -1,5 +1,5 @@
 import { mulberry32, seedFromString } from './prng'
-import { Trie, addBonusWords } from './dictionary'
+import { Trie, addBonusWords, trieForLetters } from './dictionary'
 import {
   generateRandomGrid,
   generateGrid,
@@ -294,6 +294,26 @@ function generatePyramidGrid(
     grid: bestGrid ?? generateRandomGrid(rand, size),
     validWords: bestWords,
   }
+}
+
+// Liste des mots d'une grille destinée à l'AFFICHAGE (mots du jour, mots ratés,
+// dénominateur des %). Le trie passé à `generate()` est celui du dico de génération :
+// il choisit la grille et doit rester figé (même date = même grille), mais il ignore
+// les mots rares — un mot accepté en jeu (`isoloir`) manquerait donc de la liste.
+// On recalcule ici avec le dico de validation. Fallback sur la liste de génération
+// si le dico n'est pas encore chargé.
+//
+// ⚠ Client uniquement : ne pas répercuter dans `_shared/dailyModes.ts`, le serveur
+// n'utilise jamais `validWords` (il ne lit que `grid`/`grids` de `generate()`).
+export function allGridWords(
+  grid: Grid,
+  fallback: Set<string>,
+  maxWordLen = 10,
+  minLetters = 3
+): Set<string> {
+  const letters = new Set(grid.flat().map((cell) => cell.letter))
+  const restricted = trieForLetters(letters)
+  return restricted ? findAllWords(grid, restricted, minLetters, maxWordLen) : fallback
 }
 
 // ─── Modes ────────────────────────────────────────────────────────────────────

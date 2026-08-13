@@ -12,6 +12,7 @@ import type { Cell, Grid as GridType } from "./lib/gridGenerator";
 import {
   modeForDate,
   isPyramidMode,
+  allGridWords,
   type DailyMode,
 } from "./lib/dailyModes";
 import { getAdapter } from "./lib/modes/registry";
@@ -190,7 +191,7 @@ export default function App() {
     setIsNewBest(false);
     const { grid: g, validWords: vw } = generateGrid(s, trie, cfg.minLetters);
     setGrid(g);
-    setValidWords(vw);
+    setValidWords(allGridWords(g, vw, 10, cfg.minLetters));
     setFoundWords([]);
     setScore(0);
     setStreak(0);

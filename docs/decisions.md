@@ -65,6 +65,20 @@ lettres. Vérifié : contient `isoloir`, `dinosaure`, `relogeas`, `notait`, `cit
   la liste des mots de la grille et ferait dépasser les % de 100. D'où
   `gridWordUniverse()` (union mots de la grille + mots trouvés) sur les écrans de résultats.
 
+**Correctif le jour même** : la première version laissait toutes les listes de mots
+sur le dico de génération. Conséquence immédiatement visible — `isoloir` était
+accepté en jeu mais absent de « Mots du jour ». Une liste qui ne contient pas un mot
+qu'on vient de jouer est un bug, pas un choix de curation : les listes affichées
+(mots du jour, mots ratés, dénominateur des %) passent donc au dico de validation via
+`allGridWords()`. La **grille** reste choisie par le dico de génération — `generate()`
+n'est pas touché, seul son `validWords` est recalculé après coup.
+Coût contenu par une astuce : un trie complet des 201 330 mots pèse **~75 Mo de heap**
+(mesuré), rédhibitoire sur mobile en plus du trie de génération (~56 Mo). On construit
+donc un trie **restreint aux ≤16 lettres de la grille** — ~25k mots, ~20 ms, jetable.
+Mesuré sur la grille du 13/08 : 139 → 144 mots affichés (`isoloir`, `isoloirs`,
+`lissoir`, `irone`, `norois`) ; +14 le 14/08, +38 sur la BiGriddle du 16/08.
+`allGridWords()` est **client-only** — le serveur ne lit que `grid`/`grids`.
+
 **À surveiller** :
 - **`build-dict.mjs` ne doit plus jamais être assoupli en réaction à un mot
   refusé** — c'est `build-valid-dict.mjs` qui répond à ça. Assouplir la génération

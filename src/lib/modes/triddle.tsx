@@ -1,7 +1,7 @@
 import TriddleGameScreen, { type TriddleResult } from '../../components/TriddleGameScreen'
 import TriddleResultsScreen from '../../components/TriddleResultsScreen'
 import type { Grid as GridType } from '../gridGenerator'
-import { isTriddleMode, isPyramidComplete, pyramidLevelsFound } from '../dailyModes'
+import { isTriddleMode, isPyramidComplete, pyramidLevelsFound, allGridWords } from '../dailyModes'
 import type { ModeAdapter, ModeGameScreenProps, ModeResultsScreenProps } from './types'
 
 export interface TriddleState {
@@ -40,8 +40,11 @@ function Results({ mode, date, state, result, onBack }: ModeResultsScreenProps<T
 export const triddleAdapter: ModeAdapter<TriddleState, TriddleResult> = {
   init(mode, date, trie) {
     if (!isTriddleMode(mode)) throw new Error('triddleAdapter.init called with non-triddle mode')
-    const { grids, validWordsPerGrid } = mode.generate(date, trie)
-    return { grids, validWordsPerGrid }
+    const { grids, validWordsPerGrid: genWordsPerGrid } = mode.generate(date, trie)
+    return {
+      grids,
+      validWordsPerGrid: grids.map((g, i) => allGridWords(g, genWordsPerGrid[i], mode.maxWordLen)),
+    }
   },
   GameScreen: Game,
   ResultsScreen: Results,

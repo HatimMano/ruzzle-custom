@@ -1,7 +1,7 @@
 import RuddleGameScreen, { type RuddleResult } from '../../components/RuddleGameScreen'
 import RuddleResultsScreen from '../../components/RuddleResultsScreen'
 import type { Grid as GridType } from '../gridGenerator'
-import { isRuddleMode } from '../dailyModes'
+import { isRuddleMode, allGridWords } from '../dailyModes'
 import type { ModeAdapter, ModeGameScreenProps, ModeResultsScreenProps } from './types'
 
 export interface RuddleState {
@@ -40,8 +40,8 @@ function Results({ mode, date, state, result, onBack }: ModeResultsScreenProps<R
 export const ruddleAdapter: ModeAdapter<RuddleState, RuddleResult> = {
   init(mode, date, trie) {
     if (!isRuddleMode(mode)) throw new Error('ruddleAdapter.init called with non-ruddle mode')
-    const { grid, validWords } = mode.generate(date, trie)
-    return { grid, validWords }
+    const { grid, validWords: genWords } = mode.generate(date, trie)
+    return { grid, validWords: allGridWords(grid, genWords) }
   },
   GameScreen: Game,
   ResultsScreen: Results,

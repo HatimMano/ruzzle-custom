@@ -1,7 +1,7 @@
 import PyramidGameScreen, { type PyramidResult } from '../../components/PyramidGameScreen'
 import DailyResultsScreen from '../../components/DailyResultsScreen'
 import type { Grid as GridType } from '../gridGenerator'
-import { isPyramidMode, isPyramidComplete, pyramidLevelsFound } from '../dailyModes'
+import { isPyramidMode, isPyramidComplete, pyramidLevelsFound, allGridWords } from '../dailyModes'
 import { loadDailySession } from '../dailySession'
 import type { ModeAdapter, ModeGameScreenProps, ModeResultsScreenProps } from './types'
 
@@ -50,7 +50,8 @@ function Results({ mode, date, state, result, onBack }: ModeResultsScreenProps<P
 export const pyramidAdapter: ModeAdapter<PyramidState, PyramidResult> = {
   init(mode, date, trie) {
     if (!isPyramidMode(mode)) throw new Error('pyramidAdapter.init called with non-pyramid mode')
-    const { grid, validWords } = mode.generate(date, trie)
+    const { grid, validWords: genWords } = mode.generate(date, trie)
+    const validWords = allGridWords(grid, genWords, mode.maxWordLen)
     // Vérifie une éventuelle session en cours (refresh / fermeture d'onglet)
     const session = loadDailySession(date)
     if (session) {

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { fetchAggregateLeaderboard, fetchMyAggregateStats, fetchMyStats, fetchPlayerProfile } from "../lib/api";
 import type { LeaderboardEntry, AggregateLeaderboardEntry, MyAggregateStats, PlayerStats, LeaderboardPeriod, PlayerProfile } from "../lib/api";
-import { modeForDate, isTriddleMode, isPyramidMode, isRuddleMode, isSpeedleMode } from "../lib/dailyModes";
+import { modeForDate, isTriddleMode, isPyramidMode, isRuddleMode, isSpeedleMode, allGridWords } from "../lib/dailyModes";
 import { getModeOverride } from "../lib/url";
 import { getTrie } from "../lib/dictionary";
 import { scoreForLen } from "../lib/scoring";
@@ -114,13 +114,15 @@ export default function LeaderboardDrawer({
     if (!trie) return []
     try {
       if (isPyramidMode(mode) || isRuddleMode(mode) || isSpeedleMode(mode)) {
-        const { validWords } = mode.generate(date, trie)
-        return [[...validWords].sort((a, b) => b.length - a.length || a.localeCompare(b))]
+        const { grid, validWords } = mode.generate(date, trie)
+        const words = allGridWords(grid, validWords, isPyramidMode(mode) ? mode.maxWordLen : undefined)
+        return [[...words].sort((a, b) => b.length - a.length || a.localeCompare(b))]
       }
       if (isTriddleMode(mode)) {
-        const { validWordsPerGrid } = mode.generate(date, trie)
-        return validWordsPerGrid.map((s) =>
-          [...s].sort((a, b) => b.length - a.length || a.localeCompare(b))
+        const { grids, validWordsPerGrid } = mode.generate(date, trie)
+        return grids.map((g, i) =>
+          [...allGridWords(g, validWordsPerGrid[i], mode.maxWordLen)]
+            .sort((a, b) => b.length - a.length || a.localeCompare(b))
         )
       }
     } catch (e) {

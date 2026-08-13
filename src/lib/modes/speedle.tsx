@@ -1,7 +1,7 @@
 import SpeedleGameScreen, { type SpeedleResult } from '../../components/SpeedleGameScreen'
 import SpeedleResultsScreen from '../../components/SpeedleResultsScreen'
 import type { Grid as GridType } from '../gridGenerator'
-import { isSpeedleMode } from '../dailyModes'
+import { isSpeedleMode, allGridWords } from '../dailyModes'
 import type { ModeAdapter, ModeGameScreenProps, ModeResultsScreenProps } from './types'
 
 export interface SpeedleState {
@@ -48,8 +48,8 @@ function speedleCompositeScore(result: SpeedleResult): number {
 export const speedleAdapter: ModeAdapter<SpeedleState, SpeedleResult> = {
   init(mode, date, trie) {
     if (!isSpeedleMode(mode)) throw new Error('speedleAdapter.init called with non-speedle mode')
-    const { grid, validWords } = mode.generate(date, trie)
-    return { grid, validWords }
+    const { grid, validWords: genWords } = mode.generate(date, trie)
+    return { grid, validWords: allGridWords(grid, genWords) }
   },
   GameScreen: Game,
   ResultsScreen: Results,

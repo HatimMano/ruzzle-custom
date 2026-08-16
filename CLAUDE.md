@@ -111,7 +111,7 @@ Chaque mode a **sa** couleur d'accent et **son** emblème — c'est ce qui perme
 - Bonus hebdo = +5/+3/+1 pour top1/2/3 de chaque semaine **close** (lundi-dimanche), injecté dans le mois qui contient le lundi de la semaine.
 - La semaine en cours ne donne PAS de bonus tant que dimanche 23:59 Paris n'est pas passé.
 - Tiebreakers agrégats : `points DESC, top1 DESC, top2 DESC, total_played ASC`. Égalité parfaite = même rang (Olympic ranking `1, 1, 3, 4...`) → bonus partagé.
-- Tiebreakers Jour : `score DESC, elapsed_secs ASC`. `created_at` sert seulement à l'ordre d'affichage, pas au rang.
+- Tiebreakers Jour : `score DESC, elapsed_secs ASC`. `created_at` sert seulement à l'ordre d'affichage, pas au rang. ⚠ **Ne jamais remettre `created_at` dans un `rank()`** : plus aucune égalité n'est alors possible et le 2e ex-aequo touche +2 alors que l'onglet Jour lui affiche +3 (bug corrigé le 16/08, il traînait dans les 4 fenêtres de rang des RPC — cf. ADR 16/08).
 - Filtre par mode : `fetchDailyLeaderboard(date, mode.id)` filtre les entries par mode.id. Utile en dev où l'override URL peut créer des résultats de plusieurs modes le même jour ; en prod garantit qu'on compare Speedle avec Speedle et pas avec Pyramiddle.
 - Sources : RPC SQL dans [`supabase_migration_leaderboard.sql`](supabase_migration_leaderboard.sql). Timezone `Europe/Paris` hardcodée dans toutes les bornes date (pas `current_date` UTC).
 

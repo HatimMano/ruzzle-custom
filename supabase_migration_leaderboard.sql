@@ -13,6 +13,10 @@
 --   (jouer moins pour le même résultat = mieux classé)
 -- Tiebreaker hebdo (au sein d'une semaine) : week_pts desc, wt1 desc, wt2 desc, week_played asc
 -- Égalité parfaite acceptée → rank() Olympic (1, 1, 3, 4...) → bonus partagé.
+-- ⚠ Le rang du jour se départage sur (score desc, elapsed_secs asc) UNIQUEMENT.
+--   Ne JAMAIS remettre created_at dans ces rank() : plus aucune égalité ne
+--   serait possible et le 2e ex-aequo toucherait +2 au lieu de +3, alors que
+--   l'onglet Jour lui affiche +3 (olympic ranking client, api.ts). Bug 16/08.
 
 -- Drop des anciennes signatures (retour différent → CREATE OR REPLACE refuse)
 drop function if exists top_aggregated_players(text, integer);
@@ -51,7 +55,7 @@ as $$
       end as end_d
   ),
   in_period as (
-    select dr.user_id, dr.date, dr.mode, dr.score, dr.elapsed_secs, dr.created_at
+    select dr.user_id, dr.date, dr.mode, dr.score, dr.elapsed_secs
     from daily_results dr, bounds b
     where dr.date::date between b.start_d and b.end_d
   ),
@@ -59,7 +63,7 @@ as $$
     select user_id, date, mode,
       rank() over (
         partition by date, mode
-        order by score desc, elapsed_secs asc, created_at asc
+        order by score desc, elapsed_secs asc
       ) as rk
     from in_period
   ),
@@ -106,7 +110,7 @@ as $$
   all_daily_ranked as (
     select dr.user_id, dr.date::date as d, dr.mode,
       rank() over (partition by dr.date, dr.mode
-                   order by dr.score desc, dr.elapsed_secs asc, dr.created_at asc) as rk
+                   order by dr.score desc, dr.elapsed_secs asc) as rk
     from daily_results dr
   ),
   all_d_pts as (
@@ -223,7 +227,7 @@ as $$
       end as end_d
   ),
   in_period as (
-    select dr.user_id, dr.date, dr.mode, dr.score, dr.elapsed_secs, dr.created_at
+    select dr.user_id, dr.date, dr.mode, dr.score, dr.elapsed_secs
     from daily_results dr, bounds b
     where dr.date::date between b.start_d and b.end_d
   ),
@@ -231,7 +235,7 @@ as $$
     select user_id, date, mode,
       rank() over (
         partition by date, mode
-        order by score desc, elapsed_secs asc, created_at asc
+        order by score desc, elapsed_secs asc
       ) as rk
     from in_period
   ),
@@ -322,7 +326,7 @@ as $$
   with d_ranked as (
     select dr.user_id, dr.date::date as d, dr.mode,
       rank() over (partition by dr.date, dr.mode
-                   order by dr.score desc, dr.elapsed_secs asc, dr.created_at asc) as rk
+                   order by dr.score desc, dr.elapsed_secs asc) as rk
     from daily_results dr
   ),
   d_pts as (

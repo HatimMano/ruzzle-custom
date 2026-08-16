@@ -15,6 +15,50 @@ Format type :
 
 ---
 
+## 2026-08-16 — L'ex-aequo du jour donne les mêmes points aux deux joueurs
+
+**Trigger** : le 15/08, Bad et Ay finissent tous les deux à 27 pts / 25s. L'onglet
+Jour affiche bien 🥇 + `+3` aux deux, mais le classement Semaine ne comptait que
+**7 top1** au lieu de 8 et Ay était crédité de 8 points au lieu de 9.
+
+**Diagnostic** : le classement Jour est calculé côté client ([`api.ts`](../src/lib/api.ts))
+en olympic ranking sur `(score, elapsed_secs)`. Les RPC d'agrégat, elles, rangeaient
+avec `rank() over (... order by score desc, elapsed_secs asc, created_at asc)` —
+`created_at` **dans la fenêtre de rang** rend toute égalité impossible : le 2e
+ex-aequo tombe mécaniquement en rang 2 et touche +2. Le front promettait +3, la DB
+en versait 2. 4 occurrences : `top_aggregated_players` (×2, dont le calcul des mois
+remportés), `my_aggregate_stats`, `player_profile_stats`.
+
+**Options envisagées** :
+- (a) retirer `created_at` des 4 `rank()` → la DB s'aligne sur le front.
+- (b) l'inverse : « premier arrivé gagne », remettre `created_at` partout et
+  supprimer l'olympic ranking du client.
+
+**Choix** : (a).
+
+**Pourquoi** : la règle de game design était déjà actée et documentée (CLAUDE.md
+« `created_at` sert seulement à l'ordre d'affichage, pas au rang »), c'est le SQL
+qui n'avait pas suivi. Et surtout le joueur *voit* `+3` à l'écran — la DB doit
+tenir cette promesse. (b) reviendrait à départager sur l'heure d'envoi, ce qui
+avantage arbitrairement le lève-tôt à performance strictement identique.
+
+**Tradeoffs assumés** : correction **rétroactive**. Rien n'est stocké — les points
+sont recalculés à la volée depuis `daily_results` — donc tout l'historique bascule
+d'un coup. 5 jours-mode concernés sur 157 all-time : 04/05, 18/06, 30/06, 01/08,
+15/08 ; chacun redistribue +1 point. Vérifié après application : semaine à 8 top1
+(Ay 8→9 pts, passe de rang 3 à rang 2 devant Bad), mois Ay 28→29 et Taha M 13→14.
+Aucun bonus hebdo ni `month_wins` ne bouge sur ces 5 cas.
+
+**À surveiller** : `created_at` reste légitimement dans le `.order()` de
+`fetchDailyLeaderboard` — c'est l'ordre d'affichage entre deux ex-aequo, pas le
+rang. Ne pas le laisser réapparaître dans un `rank()` (garde-fou en commentaire en
+tête de [`supabase_migration_leaderboard.sql`](../supabase_migration_leaderboard.sql)).
+Ce fichier SQL n'est joué par aucune migration CLI : il s'applique à la main (SQL
+editor ou Management API `/database/query`) — le fichier commité peut donc diverger
+de la prod si on oublie de l'exécuter.
+
+---
+
 ## 2026-08-13 — Séparer le dico de validation du dico de génération
 
 **Trigger** : `isoloir` refusé alors qu'il est parfaitement français. Diagnostic :

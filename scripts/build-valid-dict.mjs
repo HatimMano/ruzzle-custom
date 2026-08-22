@@ -23,7 +23,7 @@ import { readFile, writeFile, stat } from 'fs/promises'
 import { execSync } from 'child_process'
 import path from 'path'
 import { fileURLToPath } from 'url'
-import { VALID_CHARS, BLOCKLIST, removeAccents, isProperNoun } from './dict-common.mjs'
+import { VALID_CHARS, BLOCKLIST, ALLOWLIST, removeAccents, isProperNoun } from './dict-common.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const GEN_DICT = path.join(__dirname, '..', 'public', 'words_fr.txt')
@@ -74,6 +74,17 @@ for (const raw of list) {
 
 console.log(`Ajoutés : ${added}`)
 console.log(`Ignorés — nom propre : ${skippedProper} | hors 3-10L a-z : ${skippedShape} | blocklist : ${skippedBlocklist}`)
+
+// 3) Allowlist manuelle : vrais mots absents des deux sources ci-dessus.
+//    Après la boucle, donc jamais annulée par la BLOCKLIST.
+let addedManual = 0
+for (const w of ALLOWLIST) {
+  if (!VALID_CHARS.test(w)) throw new Error(`ALLOWLIST : "${w}" hors format 3-10L a-z`)
+  if (words.has(w)) continue
+  words.add(w)
+  addedManual++
+}
+console.log(`Allowlist manuelle : ${addedManual} ajoutés (${ALLOWLIST.size} déclarés)`)
 
 const sorted = [...words].sort()
 await writeFile(OUT, sorted.join('\n'), 'utf8')

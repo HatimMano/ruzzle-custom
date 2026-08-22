@@ -743,6 +743,7 @@ export const BIRTHDAY_AGE: Record<string, string> = {
   'birthday-taha-2026-07-10': '31',
   'birthday-hatim-2026-07-11': '30',
   'birthday-ay-2026-08-01': '29',
+  'birthday-bad-2026-08-23': '30',
 }
 
 // ─── Spinddle : Pyramiddle dont le plateau bascule ────────────────────────────
@@ -798,6 +799,64 @@ export const spinddleMode: DailyModeRules = {
       this.minWordsAtCap ?? 1,
       this.maxWordsAtCap
     )
+  },
+}
+
+// ─── Anniversaire Bad (23/08/2026) : un Spinddle à grille fixe ────────────────
+// Le dimanche du cycle tombe sur un Spinddle : on garde la bascule et le barème,
+// on fige seulement la grille pour y loger PETANQUE + PADEL. Comme la grille est
+// fixe, le serveur DOIT la connaître aussi — d'où l'id dédié, mirroré dans
+// `_shared/dailyModes.ts` (sinon `mode_mismatch` sur toutes les soumissions).
+//
+// Grille issue de scripts/optimize-birthday-taha.mjs (200k placements) :
+// 473 mots au dico de validation, pyramide 3→8 complétable à tous les étages,
+// et 4 mots de 8L au dico de génération = pile la bande 2-5 de Spinddle.
+//   E P Q U     PETANQUE : A2→A1→B1→B2→B3→A3→A4→B4
+//   T A N E     PADEL    : A2→B2→C3→D2→D3
+//   R I D O     Les deux partent du même P et ne se marchent pas dessus.
+//   S E L V
+// PETANQUE occupe le créneau sommet (8L) ; PADEL vit dans le dico de validation
+// depuis le 22/08 (ALLOWLIST de scripts/dict-common.mjs), pas en mot bonus —
+// donc rien à injecter côté serveur et il s'affiche dans « Mots du jour ».
+const BAD_BIRTHDAY_DATE = '2026-08-23'
+
+const BAD_GRID_LETTERS: string[][] = [
+  ['e', 'p', 'q', 'u'],
+  ['t', 'a', 'n', 'e'],
+  ['r', 'i', 'd', 'o'],
+  ['s', 'e', 'l', 'v'],
+]
+
+function generateBadBirthdayGrid(
+  _seed: string,
+  trie: Trie
+): { grid: Grid; validWords: Set<string> } {
+  const grid: Grid = BAD_GRID_LETTERS.map((row, r) =>
+    row.map((letter, c) => ({ letter, row: r, col: c }))
+  )
+  const validWords = findAllWords(grid, trie, 3, 10)
+  return { grid, validWords }
+}
+
+export const badBirthdayMode: DailyModeRules = {
+  ...spinddleMode,
+  id: 'birthday-bad-2026-08-23',
+  name: 'Happy 30 Bad',
+  subtitle: 'Spinddle · le plateau bascule 🎂',
+  emblem: 'cake',
+  intro: {
+    title: 'Happy 30 Bad',
+    tagline: 'Le n°1 all-time passe la trentaine',
+    bullets: [
+      '30 ans, 1re place all-time — il ne lui manquait qu\'un plateau qui bascule.',
+      'Le surpasser aujourd\'hui, c\'est le cadeau qu\'il mérite le plus.',
+      'Spinddle : toutes les 15 secondes, rotation ou miroir.',
+      'Mêmes lettres, mêmes mots : seuls tes repères sautent.',
+    ],
+    cta: 'Joyeux anniversaire 🎂',
+  },
+  generate(seed, trie) {
+    return generateBadBirthdayGrid(seed, trie)
   },
 }
 
@@ -973,6 +1032,7 @@ const SPECIAL_DATES: Record<string, DailyMode> = {
   [TAHA_BIRTHDAY_DATE]: tahaBirthdayMode,
   [HATIM_BIRTHDAY_DATE]: hatimBirthdayMode,
   [AY_BIRTHDAY_DATE]: ayBirthdayMode,
+  [BAD_BIRTHDAY_DATE]: badBirthdayMode,
   // Premier test grandeur nature du Triddle (dimanche 17/05/2026, override BiGriddle)
   '2026-05-17': triddleMode,
   // Spinddle avancé sur ce dimanche (à la place de Speedle). Override ponctuel :

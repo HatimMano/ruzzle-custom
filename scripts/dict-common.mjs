@@ -15,6 +15,16 @@ export const BLOCKLIST = new Set([
   'sample', 'spring', 'switch', 'update', 'system', 'desire',
 ])
 
+// Vrais mots français absents des DEUX sources (dico de génération + liste
+// externe an-array-of-french-words) : emprunts récents, sports, néologismes
+// installés. Injectés dans le seul dico de VALIDATION — ils restent hors
+// génération, donc ne changent aucune grille, passée ou future.
+// Miroir manuel de BLOCKLIST : c'est ici que se corrige un vrai mot refusé
+// (cf. `isoloir`, 13/08), jamais en assouplissant build-dict.mjs.
+export const ALLOWLIST = new Set([
+  'padel', // sport de raquette — absent des deux sources (ajouté 22/08/2026)
+])
+
 export function removeAccents(str) {
   return str.normalize('NFD').replace(/[̀-ͯ]/g, '')
 }

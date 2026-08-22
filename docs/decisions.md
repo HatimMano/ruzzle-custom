@@ -15,6 +15,73 @@ Format type :
 
 ---
 
+## 2026-08-22 — Anniversaire Bad : grille fixe sur le Spinddle du 23/08 + allowlist dico
+
+**Trigger** : Bad (n°1 all-time) a 30 ans le 23/08, qui tombe sur le Spinddle du
+cycle dominical. Demande : pas de mode inédit, juste le message d'intro habituel,
+un clin d'œil, et PETANQUE + PADEL plaçables sur la grille.
+
+**Options envisagées** :
+- a. Garder `id: 'spinddle'` et n'ajouter qu'un `intro` daté → client-only, aucun
+  deploy edge. Mais la modale est gatée sur `griddle:intro_seen:${mode.id}` :
+  tous ceux qui ont joué le Spinddle du 09/08 ont déjà la clé, **personne ne
+  verrait le message**.
+- b. Champ `celebrationId` optionnel découplant la clé d'intro de l'id du mode →
+  résout l'affichage, toujours client-only. Suffisait tant qu'on ne touchait pas
+  la grille.
+- c. Mode dédié `birthday-bad-2026-08-23` mirroré côté serveur.
+
+**Choix** : c. b avait été retenu, puis abandonné dès l'ajout de PETANQUE/PADEL.
+
+**Pourquoi** : une grille figée oblige le serveur à générer la même grille
+(`mode.generate(date, trie)` côté `submit_daily`). Dès qu'un deploy de l'edge
+function est de toute façon requis, l'id dédié devient le choix propre : il
+isole la grille fixe sur la seule date du 23/08 au lieu de polluer
+`spinddleMode` pour tous ses dimanches futurs. La rotation dominicale n'est pas
+décalée — `SUNDAY_CYCLE` se calcule par arithmétique de date depuis `SUNDAY_REF`,
+pas par consommation d'entrées (vérifié : 30/08 = Triddle, 06/09 = Ruddle).
+
+**PADEL entre au dico de validation, pas en mot bonus** : il est absent des deux
+sources (dico de génération ET an-array-of-french-words). Nouvel `ALLOWLIST` dans
+[`scripts/dict-common.mjs`](../scripts/dict-common.mjs), miroir manuel de
+`BLOCKLIST`, appliqué **après** la boucle d'import dans `build-valid-dict.mjs`
+(sinon la blocklist pourrait l'annuler). Conséquences : rien à injecter dans
+`MODE_BONUS_WORDS`, client et serveur ne peuvent pas diverger sur ce mot, et il
+s'affiche normalement dans « Mots du jour ». Rebuild vérifié : +1 ligne exactement
+(201 330 → 201 331), `words_fr.txt` intact, donc aucune grille passée ou future
+n'est modifiée.
+
+**Grille** (`scripts/optimize-birthday-taha.mjs`, 200k placements) :
+```
+E P Q U     PETANQUE : A2→A1→B1→B2→B3→A3→A4→B4
+T A N E     PADEL    : A2→B2→C3→D2→D3
+R I D O
+S E L V
+```
+473 mots au dico de validation, pyramide 3→8 complétable à tous les étages,
+PETANQUE occupe le créneau sommet. 4 mots de 8L au dico de génération = pile la
+bande `minWordsAtCap: 2` / `maxWordsAtCap: 5` de Spinddle, donc la grille reste
+calibrée comme un vrai Spinddle malgré le figeage.
+
+**Pas de masquage de l'onglet « Mots du jour »** : le précédent Ay (30/07) le
+masquait parce que la grille avait été **remplacée en cours de journée**, donc
+des joueurs du matin pouvaient lire les mots d'une grille qu'ils n'avaient pas
+jouée. Rien de tel ici — l'onglet reste ouvert, les mots se découvrent après coup
+comme d'habitude.
+
+**Tradeoffs assumés** : un id de mode de plus dans `daily_results` (comme chaque
+anniversaire) ; les 10 mots de 8L au dico de validation rendent le créneau sommet
+un peu plus accessible qu'un Spinddle moyen — assumé un jour d'anniversaire, et
+Spinddle départage de toute façon à `elapsed_secs`.
+
+**À surveiller** : la grille étant fixe, **toute divergence client ↔ serveur
+rejette 100 % des soumissions du jour**. Les deux `BAD_GRID_LETTERS` doivent
+rester identiques au caractère près. Déployer `words_fr_valid.txt` (Vercel) AVANT
+l'edge function : celle-ci fetch le dico sur le site déployé, un `padel` absent
+côté front le ferait refuser par le serveur.
+
+---
+
 ## 2026-08-16 — L'ex-aequo du jour donne les mêmes points aux deux joueurs
 
 **Trigger** : le 15/08, Bad et Ay finissent tous les deux à 27 pts / 25s. L'onglet

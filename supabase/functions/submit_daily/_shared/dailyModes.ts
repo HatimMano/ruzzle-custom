@@ -437,6 +437,42 @@ export const ayBirthdayMode: PyramidMode = {
   },
 }
 
+// Anniversaire Bad 23/08/2026 : Spinddle à grille 4×4 FIXE, avec PETANQUE (8L,
+// le créneau sommet) + PADEL. Miroir de `badBirthdayMode` côté client — la grille
+// étant figée, toute divergence ici rejette TOUTES les soumissions du jour.
+// Aucun mot bonus : PADEL est entré dans le dico de validation le 22/08
+// (ALLOWLIST de scripts/dict-common.mjs), donc déjà dans le wordSet.
+const BAD_BIRTHDAY_DATE = '2026-08-23'
+
+const BAD_GRID_LETTERS: string[][] = [
+  ['e', 'p', 'q', 'u'],
+  ['t', 'a', 'n', 'e'],
+  ['r', 'i', 'd', 'o'],
+  ['s', 'e', 'l', 'v'],
+]
+
+function generateBadBirthdayGrid(
+  _seed: string,
+  trie: Trie
+): { grid: Grid; validWords: Set<string> } {
+  const grid: Grid = BAD_GRID_LETTERS.map((row, r) =>
+    row.map((letter, c) => ({ letter, row: r, col: c }))
+  )
+  const validWords = findAllWords(grid, trie, 3, 10)
+  return { grid, validWords }
+}
+
+export const badBirthdayMode: PyramidMode = {
+  kind: 'pyramid',
+  id: 'birthday-bad-2026-08-23',
+  size: 4,
+  maxWordLen: 10,
+  pyramidLengths: [3, 4, 5, 6, 7, 8],
+  generate(seed, trie) {
+    return generateBadBirthdayGrid(seed, trie)
+  },
+}
+
 // Mots bonus hors dico par mode — index.ts les injecte dans wordSet/trie
 // avant validation pour que ces mots comptent (pyramide + foundWords).
 export const MODE_BONUS_WORDS: Record<string, string[]> = {
@@ -573,6 +609,7 @@ const SPECIAL_DATES: Record<string, DailyMode> = {
   [TAHA_BIRTHDAY_DATE]: tahaBirthdayMode,
   [HATIM_BIRTHDAY_DATE]: hatimBirthdayMode,
   [AY_BIRTHDAY_DATE]: ayBirthdayMode,
+  [BAD_BIRTHDAY_DATE]: badBirthdayMode,
   '2026-05-17': marathonMode,  // Premier Triddle (override BiGriddle dominical)
   '2026-08-09': spinddleMode,  // Spinddle à la place de Speedle (rotation reprend ensuite)
 }

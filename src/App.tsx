@@ -3,6 +3,7 @@ import { getFreeAbandonMessage } from "./lib/abandonMessages";
 import ResultsScreen from "./components/ResultsScreen";
 import DailyIntroModal from "./components/DailyIntroModal";
 import HomeScreen from "./components/HomeScreen";
+import YearRecap from "./components/YearRecap";
 import PlayingScreen from "./components/PlayingScreen";
 import ConfirmModal from "./components/ConfirmModal";
 import { PseudoModal } from "./components/PseudoModal";
@@ -23,6 +24,7 @@ import type { HistoryEntry } from "./lib/history";
 import { getDailyDate, getSeedFromURL, getConfigFromURL, setURLParams, buildShareURL, getModeOverride } from "./lib/url";
 import { getBestScore, saveBestScore } from "./lib/bestScore";
 import { loadDailySession } from "./lib/dailySession";
+import { recapYearFor, loadYearStats, isRecapSeen, markRecapSeen, MIN_PLAYED_FOR_RECAP } from "./lib/yearRecap";
 import { useScoreAnimation } from "./hooks/useScoreAnimation";
 import { useStreakFlash, streakBonus } from "./hooks/useStreakFlash";
 import {
@@ -37,6 +39,7 @@ import {
   submitDailyResult,
   submitGameResult,
   setDisplayName,
+  type YearStats,
 } from "./lib/api";
 
 interface GameConfig {
@@ -84,6 +87,18 @@ export default function App() {
   const [modeResult, setModeResult] = useState<unknown>(null);
   const [dailyPlayedToday] = useState(() => localStorage.getItem('griddle:daily') === getDailyDate());
 
+  // === Bilan de l'année écoulée (janvier uniquement) ===
+  const recapYear = recapYearFor(getDailyDate());
+  // undefined = chargement, null = indisponible ou trop peu de défis
+  const [yearStats, setYearStats] = useState<YearStats | null | undefined>(undefined);
+  const [recapDone, setRecapDone] = useState(() => recapYear === null || isRecapSeen(recapYear));
+  const [showRecap, setShowRecap] = useState(false);
+  const closeRecap = () => {
+    if (recapYear !== null) markRecapSeen(recapYear);
+    setRecapDone(true);
+    setShowRecap(false);
+  };
+
   // Refs pour lire depuis useEffect / callbacks sans dépendances circulaires
   const seedRef = useRef<string>("");
   const scoreRef = useRef(0);
@@ -116,6 +131,10 @@ export default function App() {
       ensureAuth()
         .then(() => {
           if (!localStorage.getItem("griddle:display_name")) setShowNameModal(true);
+          if (recapYear === null) return;
+          loadYearStats(recapYear)
+            .catch(() => null)
+            .then((s) => setYearStats(s && s.played >= MIN_PLAYED_FOR_RECAP ? s : null));
         })
         .catch(console.error);
       setHistory(getHistory());
@@ -351,14 +370,28 @@ export default function App() {
     }
     if (gameState === "finished" && modeResult !== null) {
       const ResultsScreenComponent = adapter.ResultsScreen;
+      // Le 1er janvier tout le monde a droit à l'overlay (vœux) ; les jours suivants,
+      // seulement ceux qui ont un bilan à lire.
+      const isNewYearsDay = getDailyDate().endsWith("-01-01");
       return (
-        <ResultsScreenComponent
-          state={modeState}
-          mode={dailyMode}
-          date={getDailyDate()}
-          result={modeResult}
-          onBack={exitDaily}
-        />
+        <>
+          <ResultsScreenComponent
+            state={modeState}
+            mode={dailyMode}
+            date={getDailyDate()}
+            result={modeResult}
+            onBack={exitDaily}
+          />
+          {recapYear !== null && !recapDone && (yearStats || isNewYearsDay) && (
+            <YearRecap
+              year={recapYear}
+              name={displayName}
+              stats={yearStats}
+              buttonLabel="Voir mes résultats"
+              onClose={closeRecap}
+            />
+          )}
+        </>
       );
     }
   }
@@ -396,6 +429,8 @@ export default function App() {
           displayName={displayName}
           dailyPlayedToday={dailyPlayedToday}
           history={history}
+          recapYear={yearStats ? recapYear : null}
+          onOpenRecap={() => setShowRecap(true)}
           onOpenName={() => setShowNameModal(true)}
           onRequestStartDaily={requestStartDaily}
           onStartFreeGame={startGame}
@@ -411,6 +446,9 @@ export default function App() {
         />
         {introModalMode && (
           <DailyIntroModal mode={introModalMode} onClose={closeIntroAndStart} />
+        )}
+        {showRecap && recapYear !== null && yearStats && (
+          <YearRecap year={recapYear} name={displayName} stats={yearStats} buttonLabel="Fermer" onClose={closeRecap} />
         )}
       </>
     );

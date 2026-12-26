@@ -8,6 +8,7 @@ import {
   isRuddleMode,
   isSpeedleMode,
   celebrationFor,
+  newYearMode,
   type DailyMode,
 } from "../lib/dailyModes";
 import { speedleSecsBonus } from "../lib/speedleScoring";
@@ -33,6 +34,9 @@ interface Props {
   displayName: string;
   dailyPlayedToday: boolean;
   history: HistoryEntry[];
+  /** Année du bilan à proposer, null hors janvier ou sans bilan. */
+  recapYear: number | null;
+  onOpenRecap: () => void;
   onOpenName: () => void;
   onRequestStartDaily: () => void;
   onStartFreeGame: () => void;
@@ -58,6 +62,8 @@ export default function HomeScreen({
   displayName,
   dailyPlayedToday,
   history,
+  recapYear,
+  onOpenRecap,
   onOpenName,
   onRequestStartDaily,
   onStartFreeGame,
@@ -457,6 +463,28 @@ export default function HomeScreen({
                 {dailyPlayedToday && <span style={{ fontSize: "0.7rem", fontWeight: 600, opacity: 0.6, marginLeft: "0.25rem" }}>· déjà soumis</span>}
               </button>
             </div>
+
+            {recapYear !== null && (
+              <button
+                onClick={onOpenRecap}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  flexShrink: 0,
+                  padding: "0.85rem 1.1rem",
+                  borderRadius: "1rem",
+                  background: newYearMode.palette.cardBg,
+                  border: newYearMode.palette.cardBorder,
+                  color: "white",
+                  fontSize: "0.95rem",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                <span>🎆 Ton année {recapYear}</span>
+                <span style={{ color: newYearMode.palette.accent }}>Voir</span>
+              </button>
+            )}
 
             {/* Carte Partie libre */}
             <div

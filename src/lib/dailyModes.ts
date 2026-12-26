@@ -24,6 +24,7 @@ export interface DailyModeIntro {
   title: string
   tagline: string
   bullets: string[]
+  plain?: boolean  // bullets rendus en simples phrases, sans pastille
   cta: string
 }
 
@@ -861,13 +862,14 @@ export const badBirthdayMode: DailyModeRules = {
 }
 
 // ─── Nouvel An (01/01/2027) : Pyramiddle à grille fixe ────────────────────────
-// Vendredi, donc un Pyramiddle : mêmes règles, seule la grille est figée pour y
-// loger RÉVEILLON (9L, créneau sommet) + BONNE + ANNÉE + SANTÉ. Mirroré dans
+// Vendredi, donc un Pyramiddle, mais de 3 à 9L et à grille figée pour y loger
+// RÉVEILLON (9L, créneau sommet) + BONNE + ANNÉE + SANTÉ. Mirroré dans
 // `_shared/dailyModes.ts` : toute divergence rejette les soumissions du jour.
 //
 // Grille issue de scripts/optimize-birthday-taha.mjs, plafonnée à 5 mots de 8L+
 // au dico de génération (= `maxWordsAtCap` de classicMode). Aucun mot bonus :
-// les quatre mots sont dans les deux dicos.
+// les quatre mots sont dans les deux dicos. 9L possibles : RÉVEILLON, VERMILLON,
+// NORMATIVE, BONNETIER.
 //   V E L D     RÉVEILLON : C2→B1→A1→A2→B2→C1→D2→D3→C4
 //   E I R L     BONNE     : D4→D3→C4→B3→A2
 //   T N M O     ANNÉE     : B4→C4→B3→A2→B1
@@ -896,11 +898,11 @@ export const newYearMode: DailyModeRules = {
   kind: 'pyramid',
   id: 'nouvel-an-2027-01-01',
   name: 'Griddle 2027',
-  subtitle: 'Édition Nouvel An · complète la pyramide',
+  subtitle: 'Édition Nouvel An · de 3 à 9 lettres',
   emblem: 'party',
   size: 4,
   maxWordLen: 10,
-  pyramidLengths: [3, 4, 5, 6, 7, 8],
+  pyramidLengths: [3, 4, 5, 6, 7, 8, 9],
   // Nuit bleue + champagne : l'ambre franc est déjà celui du Pyramiddle.
   palette: {
     cardBg: 'linear-gradient(135deg, rgba(30,58,138,0.55) 0%, rgba(67,56,202,0.32) 55%, rgba(253,230,138,0.22) 100%)',
@@ -914,14 +916,14 @@ export const newYearMode: DailyModeRules = {
     buttonBorder: '1px solid rgba(253,230,138,0.35)',
   },
   intro: {
-    title: 'Bonne année 2027',
-    tagline: 'La première grille de l\'année',
+    title: 'Meilleurs vœux',
+    tagline: 'Merci de jouer chaque jour à Griddle',
     bullets: [
-      'Quatre mots de saison se cachent dans la grille.',
-      'L\'un d\'eux remplit le sommet de la pyramide.',
-      'Mêmes règles que d\'habitude, compteurs du mois à zéro.',
+      'Pour l\'occasion, la pyramide monte jusqu\'à 9 lettres.',
+      'À la fin, tu retrouves ton année 2026.',
     ],
-    cta: 'Bonne année 🎆',
+    plain: true,
+    cta: 'C\'est parti 🎆',
   },
   generate(seed, trie) {
     return generateNewYearGrid(seed, trie)
@@ -933,11 +935,11 @@ export const newYearMode: DailyModeRules = {
 export interface Celebration {
   readonly floating: string
   readonly emoji: string
-  readonly overlay: string
+  readonly overlay: string | null  // null = géré ailleurs (Nouvel An : YearRecap)
 }
 
 export function celebrationFor(modeId: string): Celebration | null {
-  if (modeId === newYearMode.id) return { floating: '2027', emoji: '🎆', overlay: '2027' }
+  if (modeId === newYearMode.id) return { floating: '2027', emoji: '🎆', overlay: null }
   const age = BIRTHDAY_AGE[modeId]
   return age ? { floating: age, emoji: '🎂', overlay: `Happy ${age}` } : null
 }

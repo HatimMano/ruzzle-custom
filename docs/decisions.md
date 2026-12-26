@@ -15,6 +15,31 @@ Format type :
 
 ---
 
+## 2026-12-26 — Nouvel An : pyramide 3→9L et bilan annuel personnel
+
+**Trigger** : la grille du 01/01 contient plusieurs 9L, autant les exploiter ; et
+profiter de l'occasion pour montrer à chacun son année 2026.
+
+**Options envisagées (rival)** :
+- a. Duel sur tous les jours communs : favorise le joueur le plus assidu.
+- b. Semaines gagnées aux points, ou écart de points sur l'année : souvent à sens
+  unique (14-0) ou sans confrontation directe.
+- c. Jours où les deux se suivent au classement du jour, en proportion des jours communs.
+
+**Choix** : c pour le rival ; bilan calculé côté client, sans SQL ; affiché tout
+janvier (fin du premier défi, puis bouton d'accueil) et pas seulement le 1er.
+
+**Pourquoi** : `daily_results` est lisible par tous et ne pèse que ~1 Mo pour l'année,
+une RPC imposerait une migration manuelle pour un écran d'un mois. Les stats déjà
+visibles depuis l'accueil ou le classement (podiums, record, série, mot le plus long)
+sont écartées. Une pyramide 3→9 vaut 39 points au lieu de 27 ; 9L possibles :
+RÉVEILLON, VERMILLON, NORMATIVE, BONNETIER.
+
+**À surveiller** : `pyramidLengths` doit être identique client et serveur. Au-delà de
+~10 000 lignes par an, passer le calcul en RPC.
+
+---
+
 ## 2026-12-26 — Départage pyramide : temps du dernier créneau, plus celui de l'abandon
 
 **Trigger** : deux joueurs trouvent 3L→7L mais pas le 8L. Le premier à cliquer

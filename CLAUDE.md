@@ -77,8 +77,9 @@ Architecture en union discriminée `DailyMode = PyramidMode | TriddleMode | Rudd
 ⚠ Triddle a `mode.id='marathon'` conservé pour compat DB (résultats existants du test 2026-05-17 + edge function accepte 'marathon'). Le nom code est Triddle partout (types, fichiers, adapter). Voir commentaire dans [`dailyModes.ts`](src/lib/dailyModes.ts).
 
 **Calendrier hebdo** :
-- Lundi–Samedi = Pyramiddle (sauf dates spéciales `SPECIAL_DATES` : anniversaires avec grilles fixes — `birthday-2026-04-30` Happy 60, `birthday-fate-2026-06-30`, `birthday-taha-2026-07-10`, `birthday-hatim-2026-07-11` Happy 30 Mano, `birthday-ay-2026-08-01` Happy 29 Ay). ⚠ Un anniversaire peut aussi tomber **un dimanche** : `birthday-bad-2026-08-23` Happy 30 Bad est un `{ ...spinddleMode }` à grille fixe (PETANQUE au créneau sommet + PADEL) — il garde la bascule, et la rotation dominicale n'est pas décalée pour autant (`SUNDAY_CYCLE` est calculé par arithmétique de date, pas par consommation d'entrées). **Nouvel An** : `nouvel-an-2027-01-01` « Griddle 2027 », Pyramiddle à grille fixe (RÉVEILLON au sommet + BONNE + ANNÉE + SANTÉ). L'âge fêté vit dans `BIRTHDAY_AGE` ([dailyModes.ts](src/lib/dailyModes.ts)) ; l'habillage festif passe par `celebrationFor(mode.id)` (texte flottant, emoji, overlay), consommé par HomeScreen et DailyResultsScreen — une fête sans âge s'ajoute là — **ajouter un anniversaire = 1 mode + 1 ligne**, ne pas réintroduire de chaîne de ternaires par `mode.id` dans les composants.
+- Lundi–Samedi = Pyramiddle (sauf dates spéciales `SPECIAL_DATES` : anniversaires avec grilles fixes — `birthday-2026-04-30` Happy 60, `birthday-fate-2026-06-30`, `birthday-taha-2026-07-10`, `birthday-hatim-2026-07-11` Happy 30 Mano, `birthday-ay-2026-08-01` Happy 29 Ay). ⚠ Un anniversaire peut aussi tomber **un dimanche** : `birthday-bad-2026-08-23` Happy 30 Bad est un `{ ...spinddleMode }` à grille fixe (PETANQUE au créneau sommet + PADEL) — il garde la bascule, et la rotation dominicale n'est pas décalée pour autant (`SUNDAY_CYCLE` est calculé par arithmétique de date, pas par consommation d'entrées). **Nouvel An** : `nouvel-an-2027-01-01` « Griddle 2027 », Pyramiddle **de 3 à 9L** à grille fixe (RÉVEILLON au sommet + BONNE + ANNÉE + SANTÉ). L'âge fêté vit dans `BIRTHDAY_AGE` ([dailyModes.ts](src/lib/dailyModes.ts)) ; l'habillage festif passe par `celebrationFor(mode.id)` (texte flottant, emoji, overlay), consommé par HomeScreen et DailyResultsScreen — une fête sans âge s'ajoute là — **ajouter un anniversaire = 1 mode + 1 ligne**, ne pas réintroduire de chaîne de ternaires par `mode.id` dans les composants.
 - Dimanche = **cycle 5 semaines** depuis `SUNDAY_REF = 2026-07-26` : Triddle → Ruddle → Speedle → BiGriddle → **Spinddle** (premier Spinddle : **09/08/2026**, avancé via `SPECIAL_DATES` à la place du Speedle prévu ce jour-là ; la rotation reprend inchangée derrière, prochain Spinddle du cycle 23/08). ⚠ **Tout nouveau mode dominical doit être ajouté EN FIN de `SUNDAY_CYCLE`** — l'insérer ailleurs décale tous les dimanches déjà calés. ⚠ `modeForDate` sur les dimanches AVANT le 26/07 ne reflète plus l'historique réel (documenté dans le code, sans impact).
+- ⚠ **Une preview `?daily=<date future>` terminée ou abandonnée enregistre un vrai score** pour cette date (constaté le 26/12 : une ligne au 01/01/2027). Ne pas finir la partie, ou supprimer la ligne ensuite.
 - Overrides `?mode=<id>` : `ruddle`, `speedle`, `triddle`, `bigriddle`, `classic`, `spinddle`. Aliases historiques `eclair` (→ruddle), `infini` (→speedle), `marathon` (→triddle) conservés. Preview d'un jour futur : `?daily=YYYY-MM-DD`.
 - `SEED_OVERRIDES` (client + serveur) : permet de remplacer la grille d'une date (ex : `2026-07-12` → `-v2` lors du reset Speedle). À utiliser pour tout reset de défi en cours de journée — coupler avec `HIDE_WORDS_DATES` dans [`LeaderboardDrawer.tsx`](src/components/LeaderboardDrawer.tsx) (masque l'onglet Mots du jour pour que les "déjà soumis" du matin ne spoilent pas la nouvelle grille).
 - **Mots bonus hors dico** (ex : `donkey`, `dreamtim` pour les anniversaires) : `addBonusWords` client ([`dictionary.ts`](src/lib/dictionary.ts)) + `MODE_BONUS_WORDS` serveur (injectés dans wordSet/trie avant validation).
@@ -100,6 +101,12 @@ Architecture en union discriminée `DailyMode = PyramidMode | TriddleMode | Rudd
 - **La bascule a lieu même en plein tracé, et le mot en cours n'est pas perdu** : la sélection est mémorisée par identité de case (`selectedCells`), pas par position à l'écran — le DOM ne bougeant pas, elle survit telle quelle et le joueur finit son mot après s'être réorienté. En revanche la saisie est **verrouillée pendant les 550 ms d'animation** (`spinning` ref) : sinon une case adjacente qui défile sous un doigt immobile s'ajouterait au mot toute seule.
 - Séquence de bascules tirée d'un PRNG **seedé sur la date** : tous les joueurs subissent les mêmes bascules aux mêmes moments.
 - Config par mode via `spin?: SpinConfig` sur `PyramidMode` (`everySecs`, `transforms`). Poser `spin` sur n'importe quel mode pyramide suffit à le faire basculer.
+
+### Bilan annuel (« Ton année N »)
+Tout le mois de janvier, pour les joueurs ayant ≥ 5 défis l'année écoulée : overlay à la fin du **premier défi joué** (une fois, tous modes) + bouton sur l'accueil. Rien n'est lié à 2026, il reviendra chaque janvier. Règles dans [`yearRecap.ts`](src/lib/yearRecap.ts), calcul dans `computeYearStats` ([`api.ts`](src/lib/api.ts)), rendu dans [`YearRecap.tsx`](src/components/YearRecap.tsx).
+- **Rival** = joueur le plus souvent au rang juste avant ou après, en **proportion** des jours joués ensemble (≥ 1/3 des défis du joueur, ≥ 5 jours voisins). En nombre brut, ce serait toujours le plus assidu.
+- Calculé côté client (~1 Mo pour ~3 000 lignes), puis mis en cache dans `localStorage`. Le cache et le « déjà vu » ne sont écrits qu'une fois l'année réellement finie, pour qu'une preview `?daily=` ne fige pas un bilan incomplet.
+- Les stats suivent le **profil anonyme**, donc l'appareil : un joueur qui a changé de téléphone n'a qu'une partie de son année.
 
 ### Couleur et emblème par mode
 Chaque mode a **sa** couleur d'accent et **son** emblème — c'est ce qui permet de reconnaître le défi du jour d'un coup d'œil sur l'accueil.
@@ -148,11 +155,12 @@ Pour les grilles thématiques (anniversaires, événements) :
 ## Flow de déploiement
 
 ```
-git push origin main         → trigger Vercel auto (frontend)
+git push origin main         → deploy auto du front (Vercel relié au dépôt le 26/12)
+vercel --prod --yes          → fallback manuel, depuis le dossier projet
 supabase functions deploy X  → deploy Edge Function (manuel)
 ```
 
-Vercel auto-deploy ne marche pas toujours sur ce projet — fallback `vercel --prod --yes` depuis le dossier projet.
+Avant le 26/12, le projet n'était pas relié au dépôt : un push ne déployait rien. ⚠ `vercel --prod` envoie le **dossier local**, modifs non commitées comprises. L'alias met quelques secondes à servir le nouveau bundle : vérifier le hash `assets/index-*.js` avant de conclure à un échec.
 
 **Alias Vercel** : `ruzzle-custom.vercel.app` est ré-aliasé **automatiquement** à chaque `vercel --prod` depuis le 05/07 (`"alias"` dans [`vercel.json`](vercel.json)). ⚠ Le projet Vercel s'appelle `griddle` (les URLs de deploy sont `griddle-*.vercel.app`), seul l'alias porte le nom ruzzle-custom.
 

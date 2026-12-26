@@ -501,7 +501,7 @@ export const newYearMode: PyramidMode = {
   id: 'nouvel-an-2027-01-01',
   size: 4,
   maxWordLen: 10,
-  pyramidLengths: [3, 4, 5, 6, 7, 8],
+  pyramidLengths: [3, 4, 5, 6, 7, 8, 9],
   generate(seed, trie) {
     return generateNewYearGrid(seed, trie)
   },

@@ -252,6 +252,125 @@ export async function fetchMyAggregateStats(period: StatsPeriod = 'month'): Prom
   }
 }
 
+// ─── Bilan annuel du joueur (voir lib/yearRecap.ts) ──────────────────────────
+
+export interface YearStats {
+  played: number
+  words: number
+  soloWords: number            // mots que personne d'autre n'a trouvés ce jour-là
+  longWords: number            // mots différents de 8L+
+  completed: number
+  beatenPct: number | null     // null = jamais joué contre personne
+  playSecs: number
+  favoriteHour: number | null  // heure de Paris
+  rival: { name: string; days: number; ahead: number } | null
+}
+
+interface YearRow {
+  user_id: string
+  date: string
+  mode: string
+  score: number
+  elapsed_secs: number | null
+  completed: boolean
+  found_words: string[] | null
+  created_at: string
+  profiles: { display_name: string | null } | null
+}
+
+const PAGE = 1000            // plafond de lignes par requête PostgREST
+const MIN_RIVAL_DAYS = 5     // en dessous, parler de rivalité n'a pas de sens
+
+// Calculé côté client : la table est lisible par tous et le résultat est mis en cache,
+// une RPC dédiée ne se justifie pas. Même ordre que les RPC de classement :
+// (score desc, elapsed asc) par (date, mode).
+export async function fetchMyYearStats(year: number): Promise<YearStats | null> {
+  const myId = await getUserId()
+  if (!myId) return null
+
+  const all: YearRow[] = []
+  for (let offset = 0; ; offset += PAGE) {
+    const { data, error } = await supabase
+      .from('daily_results')
+      .select('user_id, date, mode, score, elapsed_secs, completed, found_words, created_at, profiles(display_name)')
+      .gte('date', `${year}-01-01`).lte('date', `${year}-12-31`)
+      .order('id').range(offset, offset + PAGE - 1)
+    if (error) { console.error('fetchMyYearStats:', error); return null }
+    all.push(...(data as unknown as YearRow[]))
+    if (data.length < PAGE) break
+  }
+  return computeYearStats(all, myId)
+}
+
+export function computeYearStats(all: YearRow[], myId: string): YearStats | null {
+  const mine = all.filter((r) => r.user_id === myId)
+  if (!mine.length) return null
+  const byDay = new Map<string, YearRow[]>()
+  for (const r of all) {
+    const key = `${r.date}|${r.mode}`
+    const day = byDay.get(key)
+    if (day) day.push(r)
+    else byDay.set(key, [r])
+  }
+  const beats = (a: YearRow, b: YearRow) =>
+    a.score > b.score || (a.score === b.score && (a.elapsed_secs ?? 0) < (b.elapsed_secs ?? 0))
+  const hourFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Paris' })
+
+  let words = 0, soloWords = 0, completed = 0, playSecs = 0, beaten = 0, faced = 0
+  const longWords = new Set<string>()
+  const hours = new Map<number, number>()
+  const duels = new Map<string, { name: string; shared: number; ahead: number; behind: number }>()
+
+  for (const me of mine) {
+    const others = (byDay.get(`${me.date}|${me.mode}`) ?? []).filter((r) => r.user_id !== myId)
+    const day = [me, ...others]
+    const rank = (r: YearRow) => day.filter((o) => beats(o, r)).length
+    const myRank = rank(me)
+    const othersWords = new Set(others.flatMap((o) => o.found_words ?? []))
+
+    for (const w of me.found_words ?? []) {
+      words++
+      if (w.length >= 8) longWords.add(w)
+      if (others.length > 0 && !othersWords.has(w)) soloWords++
+    }
+    for (const o of others) {
+      faced++
+      const iWin = beats(me, o)
+      if (iWin) beaten++
+      const name = o.profiles?.display_name
+      if (!name || name === me.profiles?.display_name) continue // autre profil du même joueur
+      const duel = duels.get(o.user_id) ?? { name, shared: 0, ahead: 0, behind: 0 }
+      duel.shared++
+      if (Math.abs(rank(o) - myRank) === 1) duel[iWin ? 'ahead' : 'behind']++
+      duels.set(o.user_id, duel)
+    }
+    // Speedle/Ruddle sont toujours `completed` sans avoir de pyramide.
+    if (me.completed && me.mode !== 'speedle' && me.mode !== 'ruddle') completed++
+    playSecs += me.elapsed_secs ?? 0
+    const hour = Number(hourFmt.format(new Date(me.created_at)))
+    hours.set(hour, (hours.get(hour) ?? 0) + 1)
+  }
+
+  // Rival = joueur qui finit le plus souvent juste devant ou juste derrière moi, en
+  // PROPORTION des jours joués ensemble : en nombre brut, ce serait toujours le plus assidu.
+  const closeness = (d: { shared: number; ahead: number; behind: number }) => (d.ahead + d.behind) / d.shared
+  const rival = [...duels.values()]
+    .filter((d) => d.shared >= mine.length / 3 && d.ahead + d.behind >= MIN_RIVAL_DAYS)
+    .sort((a, b) => closeness(b) - closeness(a))[0]
+
+  return {
+    played: mine.length,
+    words,
+    soloWords,
+    longWords: longWords.size,
+    completed,
+    beatenPct: faced > 0 ? Math.round((100 * beaten) / faced) : null,
+    playSecs,
+    favoriteHour: [...hours.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
+    rival: rival ? { name: rival.name, days: rival.ahead + rival.behind, ahead: rival.ahead } : null,
+  }
+}
+
 // ─── Record d'un mode (pour la carte d'accueil) ──────────────────────────────
 
 export interface ModeRecord {

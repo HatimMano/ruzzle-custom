@@ -7,7 +7,7 @@ interface Props {
 
 export default function DailyIntroModal({ mode, onClose }: Props) {
   if (!mode.intro) return null;
-  const { title, tagline, bullets, cta } = mode.intro;
+  const { title, tagline, bullets, plain, cta } = mode.intro;
   const { accent, accentSoft, cardBg, cardBorder, buttonBg, buttonBorder } = mode.palette;
 
   return (
@@ -108,7 +108,7 @@ export default function DailyIntroModal({ mode, onClose }: Props) {
                 color: "rgba(241,245,249,0.95)",
               }}
             >
-              <span
+              {!plain && <span
                 style={{
                   color: accent,
                   fontWeight: 700,
@@ -118,7 +118,7 @@ export default function DailyIntroModal({ mode, onClose }: Props) {
                 }}
               >
                 ●
-              </span>
+              </span>}
               <span>{b}</span>
             </li>
           ))}

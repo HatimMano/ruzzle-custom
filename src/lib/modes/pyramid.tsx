@@ -12,6 +12,7 @@ export interface PyramidState {
   initialFoundWords?: string[]
   initialPyramidFound?: Record<number, string>
   initialStartedAt?: number
+  initialLastSlotAt?: number
 }
 
 function Game({ mode, state, onComplete, onAbandon, onRequestConfirm }: ModeGameScreenProps<PyramidState, PyramidResult>) {
@@ -24,6 +25,7 @@ function Game({ mode, state, onComplete, onAbandon, onRequestConfirm }: ModeGame
       initialFoundWords={state.initialFoundWords}
       initialPyramidFound={state.initialPyramidFound}
       initialStartedAt={state.initialStartedAt}
+      initialLastSlotAt={state.initialLastSlotAt}
       onComplete={onComplete}
       onAbandon={onAbandon}
       onRequestConfirm={onRequestConfirm}
@@ -61,6 +63,7 @@ export const pyramidAdapter: ModeAdapter<PyramidState, PyramidResult> = {
         initialFoundWords: session.foundWords,
         initialPyramidFound: session.pyramidFound,
         initialStartedAt: session.startedAt,
+        initialLastSlotAt: session.lastSlotAt,
       }
     }
     return { grid, validWords }

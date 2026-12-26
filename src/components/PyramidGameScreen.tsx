@@ -29,6 +29,7 @@ interface Props {
   initialFoundWords?: string[];
   initialPyramidFound?: Record<number, string>;
   initialStartedAt?: number;
+  initialLastSlotAt?: number;
   onComplete: (result: PyramidResult) => void;
   onAbandon: (result: PyramidResult) => void;
   onRequestConfirm: (message: string, onYes: () => void) => void;
@@ -41,6 +42,7 @@ export default function PyramidGameScreen({
   initialFoundWords,
   initialPyramidFound,
   initialStartedAt,
+  initialLastSlotAt,
   onComplete,
   onAbandon,
   onRequestConfirm,
@@ -57,6 +59,7 @@ export default function PyramidGameScreen({
   const { anim: scoreAnim, trigger: triggerScoreAnim } = useScoreAnimation();
 
   const startedAtRef = useRef<number>(initialStartedAt ?? 0);
+  const lastSlotAtRef = useRef<number | null>(initialLastSlotAt ?? null);
   const elapsedIntervalRef = useRef<number>(0);
   const foundWordsRef = useRef<string[]>(foundWords);
   const pyramidFoundRef = useRef<Record<number, string>>(pyramidFound);
@@ -66,11 +69,13 @@ export default function PyramidGameScreen({
   pyramidFoundRef.current = pyramidFound;
   scoreRef.current = score;
 
+  // Temps retenu = dernier créneau rempli, pas l'instant de l'abandon : à score égal,
+  // chercher plus longtemps le mot manquant ne doit pas faire perdre de places.
   const buildResult = useCallback((): PyramidResult => ({
     foundWords: foundWordsRef.current,
     pyramidFound: pyramidFoundRef.current,
     score: scoreRef.current,
-    elapsedSecs: Math.floor((Date.now() - startedAtRef.current) / 1000),
+    elapsedSecs: Math.floor(((lastSlotAtRef.current ?? Date.now()) - startedAtRef.current) / 1000),
   }), []);
 
   // Elapsed timer — démarre quand startedAtRef est set
@@ -158,7 +163,10 @@ export default function PyramidGameScreen({
 
     setFoundWords((prev) => [...prev, word]);
     if (total > 0) setScore((prev) => prev + total);
-    if (slot !== null) setPyramidFound((prev) => ({ ...prev, [slot]: word }));
+    if (slot !== null) {
+      lastSlotAtRef.current = Date.now();
+      setPyramidFound((prev) => ({ ...prev, [slot]: word }));
+    }
 
     // Persist session à chaque mot (refresh-proof)
     const nextFoundWords = [...foundWordsRef.current, word];
@@ -170,6 +178,7 @@ export default function PyramidGameScreen({
       startedAt: startedAtRef.current,
       foundWords: nextFoundWords,
       pyramidFound: nextPyramid,
+      lastSlotAt: lastSlotAtRef.current ?? undefined,
     });
 
     if (total > 0) triggerScoreAnim(total);

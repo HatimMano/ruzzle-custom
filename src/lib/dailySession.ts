@@ -7,6 +7,7 @@ export interface DailySession {
   startedAt: number  // epoch ms
   foundWords: string[]
   pyramidFound: Record<number, string>
+  lastSlotAt?: number  // epoch ms du dernier créneau rempli (absent = aucun)
 }
 
 export function loadDailySession(date: string): DailySession | null {

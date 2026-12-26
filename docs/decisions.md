@@ -15,6 +15,33 @@ Format type :
 
 ---
 
+## 2026-12-26 — Départage pyramide : temps du dernier créneau, plus celui de l'abandon
+
+**Trigger** : deux joueurs trouvent 3L→7L mais pas le 8L. Le premier à cliquer
+« Abandonner » gagnait, même s'il avait trouvé ses 5 mots après l'autre : chercher
+plus longtemps le mot manquant faisait perdre des places.
+
+**Options envisagées** :
+- a. Nouvelle colonne `last_slot_secs` + tri modifié dans l'API et les 4 fenêtres de
+  rang des RPC : garde les deux temps, mais migration SQL et deploy edge.
+- b. Le client envoie comme `elapsedSecs` l'instant du dernier créneau rempli.
+
+**Choix** : b.
+
+**Pourquoi** : tous les classements (jour, semaine, mois) trient déjà sur
+`elapsed_secs`. Changer la valeur à la source les corrige tous, sans SQL ni edge. Une
+pyramide complète n'est pas affectée : son dernier créneau est la fin de partie.
+L'instant est persisté dans la session (`lastSlotAt`), sinon un refresh le perdrait.
+
+**Tradeoffs assumés** : le temps affiché pour un abandon n'est plus la durée totale
+jouée. Aucun créneau rempli = temps total. Triddle n'est pas concerné (3 grilles
+chronométrées). Les résultats passés ne sont pas recalculés, l'instant du dernier mot
+n'ayant jamais été stocké.
+
+**À surveiller** : le jour de la mise en ligne mélange les deux règles.
+
+---
+
 ## 2026-12-26 — Grille spéciale Nouvel An (01/01/2027)
 
 **Trigger** : demande d'une grille spéciale pour le 1er janvier, un vendredi, donc

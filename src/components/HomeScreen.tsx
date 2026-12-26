@@ -7,7 +7,7 @@ import {
   levelLabel,
   isRuddleMode,
   isSpeedleMode,
-  BIRTHDAY_AGE,
+  celebrationFor,
   type DailyMode,
 } from "../lib/dailyModes";
 import { speedleSecsBonus } from "../lib/speedleScoring";
@@ -132,8 +132,8 @@ export default function HomeScreen({
   };
 
   const { cardBg, cardBorder, cardShadow, accent, accentSoft, slotBg, slotBorder, buttonBg, buttonBorder } = todayMode.palette;
-  const birthdayNumber = BIRTHDAY_AGE[todayMode.id] ?? null;
-  const floatingNumbers = birthdayNumber
+  const celebration = celebrationFor(todayMode.id);
+  const floatingNumbers = celebration
     ? Array.from({ length: 14 }, (_, i) => ({
         top: (i * 37 + 13) % 90,
         left: (i * 53 + 7) % 92,
@@ -343,10 +343,10 @@ export default function HomeScreen({
                     userSelect: "none",
                   }}
                 >
-                  {birthdayNumber}
+                  {celebration?.floating}
                 </span>
               ))}
-              {birthdayNumber && <ConfettiCanvas count={18} />}
+              {celebration && <ConfettiCanvas count={18} />}
               <div style={{ padding: "1.25rem 1.25rem 1rem", position: "relative" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "0.5rem" }}>
                   <ModeEmblem
@@ -369,7 +369,7 @@ export default function HomeScreen({
                   display: "flex", alignItems: "center", gap: "0.3rem", flexWrap: "wrap",
                   fontSize: "0.7rem", fontWeight: 600, color: accentSoft, opacity: 0.85,
                 }}>
-                  <span>{birthdayNumber ? "🎂" : "🏆"}</span>
+                  <span>{celebration?.emoji ?? "🏆"}</span>
                   <span>Record du jour</span>
                   {modeRecordLoading ? (
                     <span style={{

@@ -1,4 +1,4 @@
-import { Pyramid, Mountain, Grid2x2, Zap, Hourglass, RotateCw, Cake } from "lucide-react";
+import { Pyramid, Mountain, Grid2x2, Zap, Hourglass, RotateCw, Cake, PartyPopper } from "lucide-react";
 import type { EmblemId } from "../lib/dailyModes";
 
 // Un emblème par mode, pour l'identifier d'un coup d'œil sur l'accueil.
@@ -12,6 +12,7 @@ const ICONS: Record<EmblemId, typeof Pyramid> = {
   hourglass: Hourglass,   // Speedle — le sablier
   spin: RotateCw,         // Spinddle — le plateau qui bascule
   cake: Cake,             // anniversaires
+  party: PartyPopper,     // Nouvel An
 };
 
 interface Props {

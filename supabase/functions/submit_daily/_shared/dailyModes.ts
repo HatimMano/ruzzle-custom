@@ -473,6 +473,40 @@ export const badBirthdayMode: PyramidMode = {
   },
 }
 
+// Nouvel An 01/01/2027 : Pyramiddle à grille 4×4 FIXE (RÉVEILLON + BONNE + ANNÉE +
+// SANTÉ). Miroir de `newYearMode` côté client — toute divergence ici rejette
+// TOUTES les soumissions du jour. Aucun mot bonus.
+const NEW_YEAR_DATE = '2027-01-01'
+
+const NEW_YEAR_GRID_LETTERS: string[][] = [
+  ['v', 'e', 'l', 'd'],
+  ['e', 'i', 'r', 'l'],
+  ['t', 'n', 'm', 'o'],
+  ['s', 'a', 'n', 'b'],
+]
+
+function generateNewYearGrid(
+  _seed: string,
+  trie: Trie
+): { grid: Grid; validWords: Set<string> } {
+  const grid: Grid = NEW_YEAR_GRID_LETTERS.map((row, r) =>
+    row.map((letter, c) => ({ letter, row: r, col: c }))
+  )
+  const validWords = findAllWords(grid, trie, 3, 10)
+  return { grid, validWords }
+}
+
+export const newYearMode: PyramidMode = {
+  kind: 'pyramid',
+  id: 'nouvel-an-2027-01-01',
+  size: 4,
+  maxWordLen: 10,
+  pyramidLengths: [3, 4, 5, 6, 7, 8],
+  generate(seed, trie) {
+    return generateNewYearGrid(seed, trie)
+  },
+}
+
 // Mots bonus hors dico par mode — index.ts les injecte dans wordSet/trie
 // avant validation pour que ces mots comptent (pyramide + foundWords).
 export const MODE_BONUS_WORDS: Record<string, string[]> = {
@@ -610,6 +644,7 @@ const SPECIAL_DATES: Record<string, DailyMode> = {
   [HATIM_BIRTHDAY_DATE]: hatimBirthdayMode,
   [AY_BIRTHDAY_DATE]: ayBirthdayMode,
   [BAD_BIRTHDAY_DATE]: badBirthdayMode,
+  [NEW_YEAR_DATE]: newYearMode,
   '2026-05-17': marathonMode,  // Premier Triddle (override BiGriddle dominical)
   '2026-08-09': spinddleMode,  // Spinddle à la place de Speedle (rotation reprend ensuite)
 }

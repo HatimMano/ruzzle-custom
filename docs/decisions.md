@@ -15,6 +15,42 @@ Format type :
 
 ---
 
+## 2026-12-26 — Grille spéciale Nouvel An (01/01/2027)
+
+**Trigger** : demande d'une grille spéciale pour le 1er janvier, un vendredi, donc
+sur un Pyramiddle ordinaire.
+
+**Options envisagées** :
+- a. RÉVEILLON + JANVIER + BONNE + ANNÉE : 275 mots seulement (plafond 5 mots de 8L+).
+- b. JANVIER + BONNE + ANNÉE + VŒUX : 315 mots, mais 8 mots de 8L+ et aucun mot du
+  thème au créneau sommet.
+- c. RÉVEILLON + BONNE + ANNÉE + SANTÉ.
+
+**Choix** : c, en mode dédié `nouvel-an-2027-01-01` mirroré côté serveur (même
+mécanique que l'anniversaire Bad, cf. ADR 22/08).
+```
+V E L D     RÉVEILLON : C2→B1→A1→A2→B2→C1→D2→D3→C4
+E I R L     BONNE     : D4→D3→C4→B3→A2
+T N M O     ANNÉE     : B4→C4→B3→A2→B1
+S A N B     SANTÉ     : A4→B4→B3→A3→A2
+```
+
+**Pourquoi** : RÉVEILLON (9L) occupe le sommet, le thème se joue donc jusqu'en haut
+de la pyramide. 330 mots au dico de génération dont 5 de 8L+, soit le
+`maxWordsAtCap` de `classicMode` ; 358 au dico de validation, dont 11 de 8L+. Une
+variante à 429 mots a été écartée : 8 mots de 8L+, trop facile. Les quatre mots
+sont dans les deux dicos, donc aucun mot bonus.
+
+**`celebrationFor(modeId)`** remplace la lecture directe de `BIRTHDAY_AGE` dans
+HomeScreen et DailyResultsScreen : l'habillage festif supposait un âge (« Happy N »,
+🎂). Le rendu des anniversaires est inchangé.
+
+**À surveiller** : grille fixe, donc les deux `NEW_YEAR_GRID_LETTERS` doivent rester
+identiques. Front ET edge function doivent être en ligne avant le 01/01 à 00:00 :
+sans l'edge, toutes les soumissions du jour partent en `mode_mismatch`.
+
+---
+
 ## 2026-08-22 — Anniversaire Bad : grille fixe sur le Spinddle du 23/08 + allowlist dico
 
 **Trigger** : Bad (n°1 all-time) a 30 ans le 23/08, qui tombe sur le Spinddle du

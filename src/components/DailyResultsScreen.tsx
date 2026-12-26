@@ -12,7 +12,7 @@ import {
   pyramidLevelsFound,
   pyramidRows,
   levelLabel,
-  BIRTHDAY_AGE,
+  celebrationFor,
   type DailyModeRules,
 } from "../lib/dailyModes";
 
@@ -156,7 +156,7 @@ export default function DailyResultsScreen({
     { id: "tous", label: `Tous les mots` },
   ];
 
-  const birthdayLabel = BIRTHDAY_AGE[mode.id] ? `Happy ${BIRTHDAY_AGE[mode.id]}` : null;
+  const birthdayLabel = celebrationFor(mode.id)?.overlay ?? null;
   const [birthdayOpen, setBirthdayOpen] = useState(birthdayLabel !== null);
 
   return (

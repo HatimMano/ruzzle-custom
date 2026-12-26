@@ -1,4 +1,4 @@
-import type { DailyMode } from "../lib/dailyModes";
+import { celebrationFor, type DailyMode } from "../lib/dailyModes";
 
 interface Props {
   mode: DailyMode;
@@ -57,7 +57,7 @@ export default function DailyIntroModal({ mode, onClose }: Props) {
             textTransform: "uppercase",
           }}
         >
-          Nouveau mode
+          {celebrationFor(mode.id) ? "Édition spéciale" : "Nouveau mode"}
         </p>
         <p
           style={{

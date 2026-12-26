@@ -30,7 +30,7 @@ export interface DailyModeIntro {
 // Emblème du mode, rendu par <ModeEmblem>. Champ OBLIGATOIRE : chaque mode doit
 // être identifiable d'un coup d'œil sur l'accueil, un nouveau mode ne doit pas
 // pouvoir passer sans le sien (le compilateur s'en charge).
-export type EmblemId = 'pyramid' | 'bigpyramid' | 'triple' | 'bolt' | 'hourglass' | 'spin' | 'cake'
+export type EmblemId = 'pyramid' | 'bigpyramid' | 'triple' | 'bolt' | 'hourglass' | 'spin' | 'cake' | 'party'
 
 interface DailyModeBase {
   readonly id: string
@@ -734,7 +734,7 @@ export const ayBirthdayMode: DailyModeRules = {
 }
 
 // Âge fêté par mode anniversaire. Source unique consommée par HomeScreen (chiffres
-// flottants, confettis, 🎂) et DailyResultsScreen (overlay « Happy N ») — avant, chacun
+// flottants, confettis, 🎂) et DailyResultsScreen (overlay « Happy N ») via `celebrationFor` — avant, chacun
 // tenait sa propre chaîne de ternaires et elles avaient déjà divergé.
 // Ajouter un anniversaire = 1 mode + 1 ligne ici.
 export const BIRTHDAY_AGE: Record<string, string> = {
@@ -858,6 +858,88 @@ export const badBirthdayMode: DailyModeRules = {
   generate(seed, trie) {
     return generateBadBirthdayGrid(seed, trie)
   },
+}
+
+// ─── Nouvel An (01/01/2027) : Pyramiddle à grille fixe ────────────────────────
+// Vendredi, donc un Pyramiddle : mêmes règles, seule la grille est figée pour y
+// loger RÉVEILLON (9L, créneau sommet) + BONNE + ANNÉE + SANTÉ. Mirroré dans
+// `_shared/dailyModes.ts` : toute divergence rejette les soumissions du jour.
+//
+// Grille issue de scripts/optimize-birthday-taha.mjs, plafonnée à 5 mots de 8L+
+// au dico de génération (= `maxWordsAtCap` de classicMode). Aucun mot bonus :
+// les quatre mots sont dans les deux dicos.
+//   V E L D     RÉVEILLON : C2→B1→A1→A2→B2→C1→D2→D3→C4
+//   E I R L     BONNE     : D4→D3→C4→B3→A2
+//   T N M O     ANNÉE     : B4→C4→B3→A2→B1
+//   S A N B     SANTÉ     : A4→B4→B3→A3→A2
+const NEW_YEAR_DATE = '2027-01-01'
+
+const NEW_YEAR_GRID_LETTERS: string[][] = [
+  ['v', 'e', 'l', 'd'],
+  ['e', 'i', 'r', 'l'],
+  ['t', 'n', 'm', 'o'],
+  ['s', 'a', 'n', 'b'],
+]
+
+function generateNewYearGrid(
+  _seed: string,
+  trie: Trie
+): { grid: Grid; validWords: Set<string> } {
+  const grid: Grid = NEW_YEAR_GRID_LETTERS.map((row, r) =>
+    row.map((letter, c) => ({ letter, row: r, col: c }))
+  )
+  const validWords = findAllWords(grid, trie, 3, 10)
+  return { grid, validWords }
+}
+
+export const newYearMode: DailyModeRules = {
+  kind: 'pyramid',
+  id: 'nouvel-an-2027-01-01',
+  name: 'Griddle 2027',
+  subtitle: 'Édition Nouvel An · complète la pyramide',
+  emblem: 'party',
+  size: 4,
+  maxWordLen: 10,
+  pyramidLengths: [3, 4, 5, 6, 7, 8],
+  // Nuit bleue + champagne : l'ambre franc est déjà celui du Pyramiddle.
+  palette: {
+    cardBg: 'linear-gradient(135deg, rgba(30,58,138,0.55) 0%, rgba(67,56,202,0.32) 55%, rgba(253,230,138,0.22) 100%)',
+    cardBorder: '1px solid rgba(253,230,138,0.45)',
+    cardShadow: '0 0 32px rgba(253,230,138,0.18)',
+    accent: '#fde68a',
+    accentSoft: 'rgba(253,230,138,0.75)',
+    slotBg: 'rgba(253,230,138,0.12)',
+    slotBorder: '1px solid rgba(253,230,138,0.28)',
+    buttonBg: 'rgba(67,56,202,0.65)',
+    buttonBorder: '1px solid rgba(253,230,138,0.35)',
+  },
+  intro: {
+    title: 'Bonne année 2027',
+    tagline: 'La première grille de l\'année',
+    bullets: [
+      'Quatre mots de saison se cachent dans la grille.',
+      'L\'un d\'eux remplit le sommet de la pyramide.',
+      'Mêmes règles que d\'habitude, compteurs du mois à zéro.',
+    ],
+    cta: 'Bonne année 🎆',
+  },
+  generate(seed, trie) {
+    return generateNewYearGrid(seed, trie)
+  },
+}
+
+// Habillage festif du jour (accueil : texte flottant, confettis, emoji ; résultats :
+// overlay). `null` = jour ordinaire.
+export interface Celebration {
+  readonly floating: string
+  readonly emoji: string
+  readonly overlay: string
+}
+
+export function celebrationFor(modeId: string): Celebration | null {
+  if (modeId === newYearMode.id) return { floating: '2027', emoji: '🎆', overlay: '2027' }
+  const age = BIRTHDAY_AGE[modeId]
+  return age ? { floating: age, emoji: '🎂', overlay: `Happy ${age}` } : null
 }
 
 // ─── Triddle : 3 grilles d'affilée ────────────────────────────────────────────
@@ -1033,6 +1115,7 @@ const SPECIAL_DATES: Record<string, DailyMode> = {
   [HATIM_BIRTHDAY_DATE]: hatimBirthdayMode,
   [AY_BIRTHDAY_DATE]: ayBirthdayMode,
   [BAD_BIRTHDAY_DATE]: badBirthdayMode,
+  [NEW_YEAR_DATE]: newYearMode,
   // Premier test grandeur nature du Triddle (dimanche 17/05/2026, override BiGriddle)
   '2026-05-17': triddleMode,
   // Spinddle avancé sur ce dimanche (à la place de Speedle). Override ponctuel :
